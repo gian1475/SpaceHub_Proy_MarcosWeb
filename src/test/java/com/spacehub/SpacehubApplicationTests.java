@@ -810,6 +810,30 @@ class SpacehubApplicationTests {
         org.junit.jupiter.api.Assertions.assertFalse(sql.contains("'demo12345'"));
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.spacehub.controller.CategoriaController categoriaController;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.spacehub.controller.PropietarioController propietarioController;
+
+    @Test
+    void preAuthorizeExigeElRolAunqueSeLlameAlMetodoDirectamente() {
+        // Sin pasar por las reglas de URL: @PreAuthorize debe bloquear al rol equivocado.
+        var contexto = org.springframework.security.core.context.SecurityContextHolder.getContext();
+        try {
+            contexto.setAuthentication(new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                    1L, null, java.util.List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_CLIENTE"))));
+            assertThrows(org.springframework.security.access.AccessDeniedException.class,
+                    () -> categoriaController.listar(new org.springframework.ui.ExtendedModelMap()));
+            assertThrows(org.springframework.security.access.AccessDeniedException.class,
+                    () -> propietarioController.reservas(new org.springframework.mock.web.MockHttpSession(), new org.springframework.ui.ExtendedModelMap()));
+            contexto.setAuthentication(new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                    1L, null, java.util.List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_ADMIN"))));
+            assertEquals("admin/categorias", categoriaController.listar(new org.springframework.ui.ExtendedModelMap()));
+        } finally {
+            org.springframework.security.core.context.SecurityContextHolder.clearContext();
+        }
+    }
+
     @Test
     void paginasDeErrorYDetalleInexistenteRespondenSinExponerDetallesInternos() throws Exception {
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/servicios/-1"))

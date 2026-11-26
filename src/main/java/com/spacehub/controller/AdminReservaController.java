@@ -1,60 +1,109 @@
 package com.spacehub.controller;
 
-import com.spacehub.service.ReservaService;
 import com.spacehub.form.ReservaForm;
+import com.spacehub.service.ConsultaEspaciosService;
+import com.spacehub.service.ReservaService;
 import jakarta.validation.Valid;
+import org.springframework.dao.ConcurrencyFailureException;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.WebDataBinder;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.InitBinder;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-import org.springframework.dao.ConcurrencyFailureException;
 
 @Controller
+@PreAuthorize("hasRole('ADMIN')")
 @RequestMapping("/admin/reservas")
 public class AdminReservaController {
+    static final String MENSAJE_CONCURRENCIA = "Otra solicitud está modificando este espacio. Intenta de nuevo.";
+    private static final String LISTADO = "redirect:/admin/reservas";
+
     private final ReservaService reservas;
-    private final com.spacehub.service.ConsultaEspaciosService consultas;
-    public AdminReservaController(ReservaService reservas, com.spacehub.service.ConsultaEspaciosService consultas) {
+    private final ConsultaEspaciosService consultas;
+
+    public AdminReservaController(ReservaService reservas, ConsultaEspaciosService consultas) {
         this.reservas = reservas;
         this.consultas = consultas;
     }
+
     @InitBinder("reservaForm")
-    public void binder(org.springframework.web.bind.WebDataBinder binder) { binder.setAllowedFields("id","fecha","horaInicio","horaFin","estado"); }
+    public void binder(WebDataBinder binder) {
+        binder.setAllowedFields("id", "fecha", "horaInicio", "horaFin", "estado");
+    }
+
     @GetMapping
-    public String listar(@RequestParam(name = "categoriaId", required = false) Long categoriaId,
-            @RequestParam(name = "espacioId", required = false) Long espacioId, Model model) {
+    public String listar(@RequestParam(required = false) Long categoriaId,
+            @RequestParam(required = false) Long espacioId, Model model) {
         consultas.preparar(categoriaId, espacioId, model);
         model.addAttribute("reservas", reservas.consultarListado(categoriaId, espacioId));
         return "admin/reservas";
     }
-    private String formulario(ReservaForm form, Model model) {
-        model.addAttribute("reserva",reservas.buscar(form.getId())); return "admin/reserva-form";
-    }
+
     @GetMapping("/editar/{id}")
     public String editar(@PathVariable Long id, Model model) {
-        var f=reservas.formulario(id); model.addAttribute("reservaForm",f); return formulario(f,model);
+        ReservaForm form = reservas.formulario(id);
+        model.addAttribute("reservaForm", form);
+        return formulario(form, model);
     }
+
     @PostMapping("/guardar")
-    public String guardar(@Valid @ModelAttribute ReservaForm reservaForm, BindingResult errores, Model model, RedirectAttributes flash) {
-        if (reservaForm.getId()==null) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST);
-        if (errores.hasErrors()) return formulario(reservaForm,model);
-        try { reservas.editar(reservaForm); }
-        catch (IllegalArgumentException ex) { errores.reject("reserva",ex.getMessage()); return formulario(reservaForm,model); }
-        catch (ConcurrencyFailureException ex) { errores.reject("concurrencia","Otra solicitud está modificando este espacio. Intenta de nuevo."); return formulario(reservaForm,model); }
-        flash.addFlashAttribute("mensaje","Reserva actualizada correctamente."); return "redirect:/admin/reservas";
+    public String guardar(@Valid @ModelAttribute ReservaForm reservaForm, BindingResult errores,
+            Model model, RedirectAttributes flash) {
+        if (reservaForm.getId() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        if (errores.hasErrors()) {
+            return formulario(reservaForm, model);
+        }
+        try {
+            reservas.editar(reservaForm);
+        } catch (IllegalArgumentException ex) {
+            errores.reject("reserva", ex.getMessage());
+            return formulario(reservaForm, model);
+        } catch (ConcurrencyFailureException ex) {
+            errores.reject("concurrencia", MENSAJE_CONCURRENCIA);
+            return formulario(reservaForm, model);
+        }
+        flash.addFlashAttribute("mensaje", "Reserva actualizada correctamente.");
+        return LISTADO;
     }
+
     @PostMapping("/estado/{id}")
     public String estado(@PathVariable Long id, @RequestParam String estado, RedirectAttributes flash) {
-        try { reservas.cambiarEstado(id,estado); flash.addFlashAttribute("mensaje","Estado actualizado correctamente."); }
-        catch (IllegalArgumentException ex) { flash.addFlashAttribute("error",ex.getMessage()); }
-        catch (ConcurrencyFailureException ex) { flash.addFlashAttribute("error","Otra solicitud está modificando este espacio. Intenta de nuevo."); }
-        return "redirect:/admin/reservas";
+        try {
+            reservas.cambiarEstado(id, estado);
+            flash.addFlashAttribute("mensaje", "Estado actualizado correctamente.");
+        } catch (IllegalArgumentException ex) {
+            flash.addFlashAttribute("error", ex.getMessage());
+        } catch (ConcurrencyFailureException ex) {
+            flash.addFlashAttribute("error", MENSAJE_CONCURRENCIA);
+        }
+        return LISTADO;
     }
+
     @PostMapping("/eliminar/{id}")
     public String eliminar(@PathVariable Long id, RedirectAttributes flash) {
-        try { reservas.eliminar(id); flash.addFlashAttribute("mensaje","Reserva eliminada correctamente."); }
-        catch (ConcurrencyFailureException ex) { flash.addFlashAttribute("error","Otra solicitud está modificando este espacio. Intenta de nuevo."); }
-        return "redirect:/admin/reservas";
+        try {
+            reservas.eliminar(id);
+            flash.addFlashAttribute("mensaje", "Reserva eliminada correctamente.");
+        } catch (ConcurrencyFailureException ex) {
+            flash.addFlashAttribute("error", MENSAJE_CONCURRENCIA);
+        }
+        return LISTADO;
+    }
+
+    private String formulario(ReservaForm form, Model model) {
+        model.addAttribute("reserva", reservas.buscar(form.getId()));
+        return "admin/reserva-form";
     }
 }

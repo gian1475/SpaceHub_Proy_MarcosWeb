@@ -1,34 +1,40 @@
 package com.spacehub.service;
 
+import com.spacehub.model.Rol;
 import com.spacehub.model.Usuario;
 import com.spacehub.repository.RolRepository;
 import com.spacehub.repository.UsuarioRepository;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.Locale;
 import java.util.Optional;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional(readOnly = true)
 public class UsuarioService {
     private final UsuarioRepository usuarioRepository;
     private final RolRepository rolRepository;
-    private final org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder encoder;
+    private final BCryptPasswordEncoder encoder;
 
-    public UsuarioService(UsuarioRepository usuarioRepository, RolRepository rolRepository, org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder encoder) {
+    public UsuarioService(UsuarioRepository usuarioRepository, RolRepository rolRepository, BCryptPasswordEncoder encoder) {
         this.usuarioRepository = usuarioRepository;
         this.rolRepository = rolRepository;
         this.encoder = encoder;
     }
 
+    /** Registra un CLIENTE o PROPIETARIO (nunca ADMIN) con la contraseña cifrada en BCrypt. */
     @Transactional
     public boolean registrarUsuario(String nombres, String apellidos, String correo,
             String telefono, String tipo, String password) {
-        if (correoExiste(correo)) return false;
+        if (correoExiste(correo)) {
+            return false;
+        }
         String nombreRol = "propietario".equalsIgnoreCase(tipo) ? "PROPIETARIO" : "CLIENTE";
-        var rol = rolRepository.findByNombre(nombreRol)
+        Rol rol = rolRepository.findByNombre(nombreRol)
                 .orElseThrow(() -> new IllegalStateException("Faltan los roles iniciales. Ejecute el script de datos."));
-        // Guardamos el hash para no conservar la contraseña escrita por el usuario.
         usuarioRepository.save(new Usuario(null, nombres, apellidos,
                 correo.trim().toLowerCase(Locale.ROOT), telefono, encoder.encode(password), rol));
         return true;
@@ -38,22 +44,31 @@ public class UsuarioService {
         return correo != null && usuarioRepository.existsByCorreoIgnoreCase(correo.trim());
     }
 
+    /** Devuelve el usuario si la cuenta está activa y la contraseña coincide con su hash BCrypt. */
     @Transactional
     public Optional<Usuario> validarLogin(String correo, String password) {
-        if (correo == null || password == null) return Optional.empty();
-        var encontrado = usuarioRepository.findByCorreoIgnoreCase(correo.trim());
-        if (encontrado.isEmpty()) return Optional.empty();
-        var usuario = encontrado.get();
-        if (!usuario.isActivo()) return Optional.empty();
-        String guardada = usuario.getPassword();
-        if (guardada.startsWith("$2")) {
-            return encoder.matches(password, guardada) ? encontrado : Optional.empty();
+        if (correo == null || password == null) {
+            return Optional.empty();
         }
-        // Las cuentas antiguas pasan a BCrypt cuando su dueño inicia sesión correctamente.
-        if (!java.security.MessageDigest.isEqual(password.getBytes(java.nio.charset.StandardCharsets.UTF_8),
-                guardada.getBytes(java.nio.charset.StandardCharsets.UTF_8))) return Optional.empty();
-        usuario.setPassword(encoder.encode(password));
-        usuarioRepository.save(usuario);
-        return encontrado;
+        Optional<Usuario> encontrado = usuarioRepository.findByCorreoIgnoreCase(correo.trim());
+        if (encontrado.isEmpty() || !encontrado.get().isActivo()) {
+            return Optional.empty();
+        }
+        Usuario usuario = encontrado.get();
+        if (usuario.getPassword().startsWith("$2")) {
+            return encoder.matches(password, usuario.getPassword()) ? encontrado : Optional.empty();
+        }
+        return migrarClavePlana(usuario, password) ? encontrado : Optional.empty();
+    }
+
+    /** Las cuentas antiguas con clave en texto plano pasan a BCrypt al iniciar sesión correctamente. */
+    private boolean migrarClavePlana(Usuario usuario, String password) {
+        boolean coincide = MessageDigest.isEqual(password.getBytes(StandardCharsets.UTF_8),
+                usuario.getPassword().getBytes(StandardCharsets.UTF_8));
+        if (coincide) {
+            usuario.setPassword(encoder.encode(password));
+            usuarioRepository.save(usuario);
+        }
+        return coincide;
     }
 }

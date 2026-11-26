@@ -1,29 +1,46 @@
 package com.spacehub.service;
 
+import com.spacehub.form.ServicioForm;
 import com.spacehub.model.Categoria;
 import com.spacehub.model.Servicio;
+import com.spacehub.model.ServicioImagen;
+import com.spacehub.model.ServicioIncluido;
+import com.spacehub.model.Usuario;
 import com.spacehub.repository.CategoriaRepository;
+import com.spacehub.repository.ReservaRepository;
 import com.spacehub.repository.ServicioRepository;
+import java.util.List;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import java.util.List;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @Transactional(readOnly = true)
 public class ServicioService {
+    private static final String ICONO_POR_DEFECTO = "bi-check";
+
     private final ServicioRepository servicioRepository;
     private final CategoriaRepository categoriaRepository;
-    private final com.spacehub.repository.ReservaRepository reservas;
+    private final ReservaRepository reservas;
 
-    public ServicioService(ServicioRepository servicioRepository, CategoriaRepository categoriaRepository, com.spacehub.repository.ReservaRepository reservas) {
+    public ServicioService(ServicioRepository servicioRepository, CategoriaRepository categoriaRepository,
+            ReservaRepository reservas) {
         this.servicioRepository = servicioRepository;
         this.categoriaRepository = categoriaRepository;
         this.reservas = reservas;
     }
 
+    // ---------- Consultas ----------
+
     public List<Servicio> listarTodos() {
         return servicioRepository.findAll(Sort.by("id"));
+    }
+
+    public List<Servicio> listarPorCategoria(Long categoriaId) {
+        return servicioRepository.findByCategoriaIdOrderByIdAsc(categoriaId);
     }
 
     public List<Servicio> obtenerDestacados() {
@@ -33,73 +50,128 @@ public class ServicioService {
     public List<Categoria> listarCategorias() {
         return categoriaRepository.findAll(Sort.by("id"));
     }
-    public Servicio buscarObligatorio(Long id) {
-        return servicioRepository.findById(id).orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
-                org.springframework.http.HttpStatus.NOT_FOUND, "El espacio no existe."));
+
+    public boolean categoriaExiste(Long categoriaId) {
+        return categoriaRepository.existsById(categoriaId);
     }
 
-    public com.spacehub.form.ServicioForm formulario(Long id) {
-        var s = buscarObligatorio(id);
-        var f = new com.spacehub.form.ServicioForm();
-        f.setId(s.getId()); f.setNombre(s.getNombre()); f.setCategoriaId(s.getCategoria().getId());
-        f.setDistrito(s.getDistrito()); f.setDireccion(s.getDireccion()); f.setReferencia(s.getReferencia());
-        f.setPrecioPorHora(s.getPrecioPorHoraDecimal()); f.setCapacidad(s.getCapacidad()); f.setEstado(s.getEstado());
-        f.setDescripcionCorta(s.getDescripcionCorta()); f.setDescripcion(s.getDescripcion());
+    public List<Servicio> listarPropios(Long propietarioId) {
+        return servicioRepository.findByPropietarioIdOrderByIdDesc(propietarioId);
+    }
+
+    public Servicio buscarObligatorio(Long id) {
+        return servicioRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "El espacio no existe."));
+    }
+
+    /** Copia el espacio al formulario: imágenes y comodidades van una por línea. */
+    public ServicioForm formulario(Long id) {
+        Servicio s = buscarObligatorio(id);
+        ServicioForm f = new ServicioForm();
+        f.setId(s.getId());
+        f.setNombre(s.getNombre());
+        f.setCategoriaId(s.getCategoria().getId());
+        f.setDistrito(s.getDistrito());
+        f.setDireccion(s.getDireccion());
+        f.setReferencia(s.getReferencia());
+        f.setPrecioPorHora(s.getPrecioPorHoraDecimal());
+        f.setCapacidad(s.getCapacidad());
+        f.setEstado(s.getEstado());
+        f.setDescripcionCorta(s.getDescripcionCorta());
+        f.setDescripcion(s.getDescripcion());
         f.setImagenes(String.join("\n", s.getImagenes()));
-        f.setComodidades(s.getServicios().stream().map(c -> (c.getIcono() == null ? "bi-check" : c.getIcono()) + "|" + c.getTexto())
-                .collect(java.util.stream.Collectors.joining("\n")));
+        f.setComodidades(s.getServicios().stream()
+                .map(c -> (c.getIcono() == null ? ICONO_POR_DEFECTO : c.getIcono()) + "|" + c.getTexto())
+                .collect(Collectors.joining("\n")));
         return f;
     }
 
-    @Transactional
-    public void guardar(com.spacehub.form.ServicioForm f) {
-        guardarDatos(f, null);
-    }
+    // ---------- Operaciones ----------
 
     @Transactional
-    public void guardarPropio(com.spacehub.form.ServicioForm f, com.spacehub.model.Usuario propietario) {
-        if (f.getId() != null) exigirPropietario(f.getId(), propietario.getId());
-        guardarDatos(f, propietario);
+    public void guardar(ServicioForm form) {
+        guardarDatos(form, null);
     }
 
-    public void exigirPropietario(Long id, Long propietarioId) {
-        var s = buscarObligatorio(id);
-        if (s.getPropietario() == null || !s.getPropietario().getId().equals(propietarioId))
-            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN);
-    }
-
-    public List<Servicio> listarPropios(Long id) { return servicioRepository.findByPropietarioIdOrderByIdDesc(id); }
-
-    private void guardarDatos(com.spacehub.form.ServicioForm f, com.spacehub.model.Usuario propietario) {
-        if (!f.isImagenesValidas() || !f.isComodidadesValidas()) throw new IllegalArgumentException("Revise las imágenes y comodidades.");
-        var categoria = categoriaRepository.findById(f.getCategoriaId()).orElseThrow(() -> new IllegalArgumentException("Seleccione una categoría existente."));
-        var s = f.getId() == null ? new Servicio() : buscarObligatorio(f.getId());
-        if (f.getId() == null && propietario != null) s.setPropietario(propietario);
-        s.setNombre(f.getNombre()); s.setCategoria(categoria); s.setDistrito(f.getDistrito());
-        s.setDireccion(f.getDireccion()); s.setReferencia(f.getReferencia()); s.setPrecioPorHoraDecimal(f.getPrecioPorHora());
-        s.setCapacidad(f.getCapacidad()); s.setEstado(f.getEstado()); s.setDescripcionCorta(f.getDescripcionCorta()); s.setDescripcion(f.getDescripcion());
-        var imagenes = com.spacehub.form.ServicioForm.lineas(f.getImagenes()).stream().map(url -> {
-            var imagen = new com.spacehub.model.ServicioImagen(); imagen.setUrl(url); return imagen;
-        }).toList();
-        s.setImagenesPersistidas(imagenes);
-        s.getServicios().clear();
-        for (String linea : com.spacehub.form.ServicioForm.lineas(f.getComodidades())) {
-            var partes = linea.split("\\|", -1);
-            var incluido = new com.spacehub.model.ServicioIncluido(partes[0].trim(), partes[1].trim());
-            incluido.setServicio(s); s.getServicios().add(incluido);
+    @Transactional
+    public void guardarPropio(ServicioForm form, Usuario propietario) {
+        if (form.getId() != null) {
+            exigirPropietario(form.getId(), propietario.getId());
         }
-        servicioRepository.saveAndFlush(s);
+        guardarDatos(form, propietario);
+    }
+
+    /** Responde 403 si el espacio no pertenece al propietario indicado. */
+    public void exigirPropietario(Long id, Long propietarioId) {
+        Usuario propietario = buscarObligatorio(id).getPropietario();
+        if (propietario == null || !propietario.getId().equals(propietarioId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
     }
 
     @Transactional
     public void eliminar(Long id) {
-        var s = buscarObligatorio(id);
-        if (reservas.existsByServicioId(id)) throw new IllegalArgumentException("No se puede eliminar el espacio porque tiene reservas asociadas.");
-        servicioRepository.delete(s);
+        Servicio servicio = buscarObligatorio(id);
+        if (reservas.existsByServicioId(id)) {
+            throw new IllegalArgumentException("No se puede eliminar el espacio porque tiene reservas asociadas.");
+        }
+        servicioRepository.delete(servicio);
         servicioRepository.flush();
     }
 
-    @Transactional public void eliminarPropio(Long id, Long propietarioId) {
-        exigirPropietario(id, propietarioId); eliminar(id);
+    @Transactional
+    public void eliminarPropio(Long id, Long propietarioId) {
+        exigirPropietario(id, propietarioId);
+        eliminar(id);
+    }
+
+    // ---------- Apoyo ----------
+
+    private void guardarDatos(ServicioForm form, Usuario propietario) {
+        if (!form.isImagenesValidas() || !form.isComodidadesValidas()) {
+            throw new IllegalArgumentException("Revise las imágenes y comodidades.");
+        }
+        Categoria categoria = categoriaRepository.findById(form.getCategoriaId())
+                .orElseThrow(() -> new IllegalArgumentException("Seleccione una categoría existente."));
+        Servicio servicio = form.getId() == null ? new Servicio() : buscarObligatorio(form.getId());
+        if (form.getId() == null && propietario != null) {
+            servicio.setPropietario(propietario);
+        }
+        copiarDatos(form, servicio, categoria);
+        servicio.setImagenesPersistidas(crearImagenes(form.getImagenes()));
+        reemplazarComodidades(servicio, form.getComodidades());
+        servicioRepository.saveAndFlush(servicio);
+    }
+
+    private static void copiarDatos(ServicioForm f, Servicio s, Categoria categoria) {
+        s.setNombre(f.getNombre());
+        s.setCategoria(categoria);
+        s.setDistrito(f.getDistrito());
+        s.setDireccion(f.getDireccion());
+        s.setReferencia(f.getReferencia());
+        s.setPrecioPorHoraDecimal(f.getPrecioPorHora());
+        s.setCapacidad(f.getCapacidad());
+        s.setEstado(f.getEstado());
+        s.setDescripcionCorta(f.getDescripcionCorta());
+        s.setDescripcion(f.getDescripcion());
+    }
+
+    private static List<ServicioImagen> crearImagenes(String texto) {
+        return ServicioForm.lineas(texto).stream().map(url -> {
+            ServicioImagen imagen = new ServicioImagen();
+            imagen.setUrl(url);
+            return imagen;
+        }).toList();
+    }
+
+    /** Cada línea tiene el formato icono|texto, por ejemplo bi-wifi|WiFi. */
+    private static void reemplazarComodidades(Servicio servicio, String texto) {
+        servicio.getServicios().clear();
+        for (String linea : ServicioForm.lineas(texto)) {
+            String[] partes = linea.split("\\|", -1);
+            ServicioIncluido incluido = new ServicioIncluido(partes[0].trim(), partes[1].trim());
+            incluido.setServicio(servicio);
+            servicio.getServicios().add(incluido);
+        }
     }
 }

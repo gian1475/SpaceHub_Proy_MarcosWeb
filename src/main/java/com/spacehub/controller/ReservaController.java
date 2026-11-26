@@ -1,55 +1,67 @@
 package com.spacehub.controller;
 
+import com.spacehub.form.SolicitudReservaForm;
+import com.spacehub.model.Reserva;
 import com.spacehub.service.ReservaService;
+import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
+import java.util.Locale;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.InitBinder;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.util.Locale;
-
 @Controller
 public class ReservaController {
-
     private final ReservaService reservaService;
 
     public ReservaController(ReservaService reservaService) {
         this.reservaService = reservaService;
     }
 
+    /** Historial del usuario de la sesión: el id nunca llega desde el navegador. */
     @GetMapping("/reservas")
-    public String reservas(Model model, jakarta.servlet.http.HttpSession session) {
+    public String reservas(Model model, HttpSession session) {
         model.addAttribute("reservas", reservaService.listarPorUsuario((Long) session.getAttribute("usuarioId")));
         return "reservas";
     }
 
-    @org.springframework.web.bind.annotation.InitBinder("solicitud")
-    public void binder(org.springframework.web.bind.WebDataBinder binder) {
-        binder.setAllowedFields("servicioId","fecha","horaInicio","horaFin");
+    @InitBinder("solicitud")
+    public void binder(WebDataBinder binder) {
+        binder.setAllowedFields("servicioId", "fecha", "horaInicio", "horaFin");
     }
 
     @PostMapping("/reservas")
-    public String crearReserva(@jakarta.validation.Valid @org.springframework.web.bind.annotation.ModelAttribute("solicitud")
-            com.spacehub.form.SolicitudReservaForm solicitud, org.springframework.validation.BindingResult errores,
-            jakarta.servlet.http.HttpSession session, RedirectAttributes flash) {
-        flash.addFlashAttribute("reservaFecha",solicitud.getFecha());
-        flash.addFlashAttribute("reservaInicio",solicitud.getHoraInicio());
-        flash.addFlashAttribute("reservaFin",solicitud.getHoraFin());
-        String regreso = solicitud.getServicioId()==null ? "redirect:/servicios" : "redirect:/servicios/"+solicitud.getServicioId();
+    public String crearReserva(@Valid @ModelAttribute("solicitud") SolicitudReservaForm solicitud,
+            BindingResult errores, HttpSession session, RedirectAttributes flash) {
+        // Si hay error, el detalle vuelve a mostrar el horario elegido.
+        flash.addFlashAttribute("reservaFecha", solicitud.getFecha());
+        flash.addFlashAttribute("reservaInicio", solicitud.getHoraInicio());
+        flash.addFlashAttribute("reservaFin", solicitud.getHoraFin());
+        String regreso = solicitud.getServicioId() == null
+                ? "redirect:/servicios" : "redirect:/servicios/" + solicitud.getServicioId();
         if (errores.hasErrors()) {
-            flash.addFlashAttribute("error","Revisa la fecha y el horario: la reserva debe durar al menos una hora y terminar el mismo día.");
+            flash.addFlashAttribute("error",
+                    "Revisa la fecha y el horario: la reserva debe durar al menos una hora y terminar el mismo día.");
             return regreso;
         }
         try {
-            var nueva = reservaService.crearReserva(solicitud.getServicioId(),(Long)session.getAttribute("usuarioId"),
-                    solicitud.getFecha(),solicitud.getHoraInicio(),solicitud.getHoraFin());
-            flash.addFlashAttribute("mensaje",String.format(Locale.US,"Solicitud #RES-%d registrada por S/ %.2f.",nueva.getId(),nueva.getTotal()));
-        } catch (org.springframework.dao.ConcurrencyFailureException ex) {
-            flash.addFlashAttribute("error","Otra solicitud está modificando este espacio. Intenta de nuevo."); return regreso;
+            Reserva nueva = reservaService.crearReserva(solicitud.getServicioId(), (Long) session.getAttribute("usuarioId"),
+                    solicitud.getFecha(), solicitud.getHoraInicio(), solicitud.getHoraFin());
+            flash.addFlashAttribute("mensaje", String.format(Locale.US,
+                    "Solicitud #RES-%d registrada por S/ %.2f.", nueva.getId(), nueva.getTotal()));
+            return "redirect:/reservas";
+        } catch (ConcurrencyFailureException ex) {
+            flash.addFlashAttribute("error", AdminReservaController.MENSAJE_CONCURRENCIA);
         } catch (IllegalArgumentException ex) {
-            flash.addFlashAttribute("error",ex.getMessage()); return regreso;
+            flash.addFlashAttribute("error", ex.getMessage());
         }
-        return "redirect:/reservas";
+        return regreso;
     }
 }

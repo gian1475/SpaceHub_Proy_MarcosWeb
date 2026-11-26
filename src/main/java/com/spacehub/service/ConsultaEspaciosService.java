@@ -4,6 +4,7 @@ import com.spacehub.model.Categoria;
 import com.spacehub.model.Servicio;
 import com.spacehub.repository.CategoriaRepository;
 import com.spacehub.repository.ServicioRepository;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
@@ -31,7 +32,7 @@ public class ConsultaEspaciosService {
         List<Servicio> opciones = categoriaId == null ? List.of() : espacios.findByCategoriaIdOrderByNombreAsc(categoriaId);
         if (espacioId != null && opciones.stream().noneMatch(s -> s.getId().equals(espacioId)))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El espacio no pertenece a la categoría seleccionada.");
-        model.addAttribute("categorias", categorias.findAll(org.springframework.data.domain.Sort.by("nombre")));
+        model.addAttribute("categorias", categorias.findAll(Sort.by("nombre")));
         model.addAttribute("espaciosFiltro", opciones);
         model.addAttribute("categoriaId", categoriaId);
         model.addAttribute("espacioId", espacioId);

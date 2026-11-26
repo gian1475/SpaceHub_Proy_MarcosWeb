@@ -1,11 +1,21 @@
 package com.spacehub.repository;
 
+import com.spacehub.dto.ReservaListadoDTO;
 import com.spacehub.model.Reserva;
+import jakarta.persistence.LockModeType;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface ReservaRepository extends JpaRepository<Reserva, Long> {
-    java.util.List<Reserva> findByServicioPropietarioIdOrderByIdDesc(Long propietarioId);
-    @org.springframework.data.jpa.repository.Query("""
+
+    /** Listado del administrador: une reservas, usuarios, servicios y categorías y arma el DTO. */
+    @Query("""
         select new com.spacehub.dto.ReservaListadoDTO(
             r.id, concat(concat(u.nombres, ' '), u.apellidos), u.correo,
             s.nombre, c.nombre, r.fecha, r.horaInicio, r.horaFin, r.total, r.estado)
@@ -14,21 +24,31 @@ public interface ReservaRepository extends JpaRepository<Reserva, Long> {
           and (:espacioId is null or s.id = :espacioId)
         order by r.fecha desc, r.horaInicio desc, r.id desc
         """)
-    java.util.List<com.spacehub.dto.ReservaListadoDTO> consultarListado(
-        @org.springframework.data.repository.query.Param("categoriaId") Long categoriaId,
-        @org.springframework.data.repository.query.Param("espacioId") Long espacioId);
+    List<ReservaListadoDTO> consultarListado(@Param("categoriaId") Long categoriaId,
+                                             @Param("espacioId") Long espacioId);
 
-    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
-    @org.springframework.data.jpa.repository.Query("select r from Reserva r where r.servicio.id = :servicioId and r.fecha = :fecha " +
-            "and r.estado in ('Pendiente','Aprobada') and (:excluir is null or r.id <> :excluir) " +
-            "and r.horaInicio < :fin and r.horaFin > :inicio")
-    java.util.List<Reserva> conflictos(@org.springframework.data.repository.query.Param("servicioId") Long servicioId,
-            @org.springframework.data.repository.query.Param("fecha") java.time.LocalDate fecha,
-            @org.springframework.data.repository.query.Param("inicio") java.time.LocalTime inicio,
-            @org.springframework.data.repository.query.Param("fin") java.time.LocalTime fin,
-            @org.springframework.data.repository.query.Param("excluir") Long excluir);
-    java.util.List<Reserva> findByUsuarioIdOrderByIdDesc(Long usuarioId);
+    /** Reservas Pendiente o Aprobada del mismo espacio que se cruzan con el horario indicado. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+        select r from Reserva r
+        where r.servicio.id = :servicioId and r.fecha = :fecha
+          and r.estado in ('Pendiente', 'Aprobada')
+          and (:excluir is null or r.id <> :excluir)
+          and r.horaInicio < :fin and r.horaFin > :inicio
+        """)
+    List<Reserva> conflictos(@Param("servicioId") Long servicioId, @Param("fecha") LocalDate fecha,
+                             @Param("inicio") LocalTime inicio, @Param("fin") LocalTime fin,
+                             @Param("excluir") Long excluir);
+
+    /** Suma de r.total; devuelve null si no hay filas. */
+    @Query("select sum(r.total) from Reserva r where upper(r.estado) <> upper(:estado)")
+    BigDecimal sumarTotalExcepto(@Param("estado") String estado);
+
+    List<Reserva> findByServicioPropietarioIdOrderByIdDesc(Long propietarioId);
+
+    List<Reserva> findByUsuarioIdOrderByIdDesc(Long usuarioId);
+
     long countByEstadoIgnoreCase(String estado);
-    java.util.List<Reserva> findByEstadoNotIgnoreCase(String estado);
+
     boolean existsByServicioId(Long servicioId);
 }

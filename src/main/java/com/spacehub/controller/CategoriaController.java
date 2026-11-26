@@ -3,6 +3,7 @@ package com.spacehub.controller;
 import com.spacehub.model.Categoria;
 import com.spacehub.service.CategoriaService;
 import jakarta.validation.Valid;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -13,6 +14,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
+@PreAuthorize("hasRole('ADMIN')")
 @RequestMapping("/admin/categorias")
 public class CategoriaController {
     private final CategoriaService categorias;
