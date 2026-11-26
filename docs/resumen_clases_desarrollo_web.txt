@@ -1,0 +1,154 @@
+MARCO DE DESARROLLO WEB — UTP
+Resumen de siete clases | 29 de octubre al 19 de noviembre de 2026
+
+Las primeras exposiciones muestran cómo llevar los datos de una aplicación a
+MySQL. Las clases siguientes trabajan quién puede entrar y qué puede hacer
+dentro de la aplicación. El bloque final usa JWT para autenticar solicitudes
+de una API sin mantener una sesión HTTP por usuario en el servidor.
+
+El resumen se basa en las diapositivas, guías, código y demostraciones
+visibles en las grabaciones. Las marcas de tiempo son aproximadas y se cuentan
+desde el inicio de cada video. El audio no se transcribió.
+
+1. JUEVES 29/10 — EXPOSICIONES DEL AVANCE 3 Y PERSISTENCIA CON MYSQL
+
+• 00:09–00:18 | Patitas Felices. El sistema web gestiona mascotas, categorías
+  y solicitudes de adopción. La exposición mostró cómo se organizan las
+  entidades, repositorios de Spring Data JPA, servicios y controladores, y
+  cómo se conecta la aplicación con MySQL. La demo incluyó el inicio de sesión.
+• 00:24–00:42 | SpaceHub. La aplicación de reservas modeló siete tablas:
+  roles, usuarios, reservas, servicios, categorías, imágenes y elementos
+  incluidos en cada servicio. Cada reserva relaciona a un usuario con un
+  servicio. Se mostró el CRUD de categorías y el filtro en cascada: al elegir
+  una categoría, el formulario ofrece los espacios que le corresponden.
+• 00:45–00:57 | Tienda de licencias de IA. El recorrido pasa por inicio de
+  sesión, catálogo, carrito, confirmación de compra y suscripciones activas.
+  Se mostró el esquema de MySQL y se destacó la validación de datos del usuario,
+  stock y cantidades al confirmar la compra.
+• 01:00–01:15 | Korvia. La tienda de computadoras migró usuarios, roles,
+  categorías, productos y reservas a MySQL. Se enseñó el control de duplicados
+  en categorías y el uso de transacciones al guardar. En el avance, las boletas
+  y cotizaciones seguían en memoria y el carrito seguía ligado a la sesión.
+• 01:21–01:33 | ZonaBurger. Se repasó el modelo entidad-relación y se mostró
+  código de carrito y pedidos. En el carrito, reducir una unidad cuando queda
+  una sola elimina el producto de la lista.
+
+Para repasar: una clave primaria identifica una fila y una clave foránea
+relaciona filas de tablas distintas. El controlador recibe la petición, el
+servicio aplica reglas de negocio y el repositorio consulta o guarda datos.
+
+2. JUEVES 05/11 — INTRODUCCIÓN A SPRING SECURITY
+
+• 00:18–00:42 | El ejemplo de una intranet con un módulo de planillas planteó
+  la diferencia entre verificar la identidad del usuario (autenticación) y
+  decidir si puede usar un recurso (autorización). El backend debe verificar
+  el permiso al recibir la petición, incluso si el botón está oculto en la web.
+• 00:48–00:57 | Se revisaron el inicio de sesión por formulario con sesión,
+  HTTP Basic, OAuth2/OpenID Connect, LDAP/JDBC como fuentes de usuarios y
+  tokens Bearer. Con Spring Boot se añade el starter de seguridad y se usa
+  SecurityFilterChain para declarar rutas públicas y rutas que exigen iniciar
+  sesión o tener un rol.
+• 01:03–01:33 | Se explicó por qué guardar hashes de contraseñas y cómo BCrypt
+  verifica la clave ingresada contra el hash almacenado. La práctica revisó
+  Java, Maven, las dependencias del proyecto y la configuración de usuarios,
+  y mostró el portal empresarial local con su enlace de login. Al intentar
+  acceder a la página de administración se vio un 403.
+
+3. LUNES 09/11 — SPRING SECURITY CON BASE DE DATOS
+
+• 00:09–00:45 | Se introdujo la seguridad con base de datos y se revisaron
+  CSRF y XSS. CSRF aprovecha que el navegador adjunta credenciales de una
+  sesión activa para enviar una petición no deseada. XSS ocurre cuando datos
+  no confiables acaban ejecutándose como código en el navegador. Las defensas
+  incluyen tokens CSRF para formularios con sesión y escape contextual al
+  mostrar datos. El HTML que se permita debe sanearse.
+• 00:51–01:03 | Se revisaron el login, los roles USER y ADMIN y las reglas
+  para rutas públicas y privadas. También se mostró @PreAuthorize para
+  exigir permisos antes de ejecutar un método.
+• 01:09–01:36 | La práctica pasó a MySQL Workbench y al proyecto Java con
+  JPA. Se vio la entidad de usuario, con nombre, contraseña y rol, y la
+  configuración de seguridad. En el arranque apareció un error de acceso a
+  MySQL. Después se vio el esquema en Workbench, el registro de usuarios
+  en la guía y la página local «Zona para usuario» al cierre.
+
+4. JUEVES 12/11 — LABORATORIO DE AUTENTICACIÓN Y AUTORIZACIÓN
+
+• 00:12–00:45 | El caso inicial fue una API académica cuyas operaciones
+  administrativas necesitaban permisos. Se repasó que HTTP es sin estado
+  por sí mismo y que una aplicación puede recordar al usuario mediante una
+  sesión y su cookie, o recibir un token por solicitud. En una API, 401
+  indica que faltan credenciales válidas y 403 que el acceso está prohibido,
+  por ejemplo cuando al usuario identificado le falta el rol requerido.
+• 00:48–00:54 | Se revisaron Spring Boot 3, SecurityFilterChain para las
+  reglas de URL, UserDetailsService para cargar usuarios, BCrypt para
+  contraseñas y @PreAuthorize para restricciones a nivel de método.
+• 01:00–01:33 | En el laboratorio del portal académico se abrieron el
+  proyecto y el pom.xml en VS Code, se comprobó la protección predeterminada
+  de Spring Security y se configuraron BCrypt y cuentas de prueba en
+  memoria. La guía trabajó con perfiles de estudiante, docente y admin.
+  La configuración mostrada restringe la zona de administración al rol
+  ADMIN. También se vieron reglas a nivel de método para registrar notas
+  con el rol DOCENTE y auditar el sistema con el rol ADMIN.
+
+5. LUNES 16/11 — SESIONES DISTRIBUIDAS Y JWT
+
+• 00:09–00:18 | Se revisaron indicaciones del Avance 3 en UTP+Class. Entre
+  los entregables visibles estaban el código fuente comprimido, el informe
+  con capturas, la presentación y el enlace al repositorio actualizado.
+• 00:21–00:57 | Ejemplo del balanceador: un usuario inicia sesión en el nodo A,
+  que guarda la sesión en memoria. Si la siguiente petición llega al nodo B,
+  este no reconoce esa sesión local. Con un JWT firmado, cada nodo que tenga
+  la configuración de verificación puede validar el token. Con sesiones
+  tradicionales también se puede escalar usando un almacén compartido.
+• 01:00–01:30 | Flujo JWT. El cliente envía sus credenciales al iniciar
+  sesión y recibe un token con vencimiento tras autenticarse. En las
+  siguientes peticiones lo envía en Authorization: Bearer. El filtro toma
+  el token, el servicio valida la firma y la vigencia, y Spring registra al
+  usuario en SecurityContext para aplicar las reglas de acceso. En la demo
+  se revisó la política STATELESS y se hicieron pruebas HTTP en local.
+
+6. JUEVES 19/11 — PRIMERA GRABACIÓN: VALIDACIÓN DE JWT Y PRUEBAS HTTP
+
+• 00:09–00:33 | Se retomó el escalado de sesiones y se explicaron usos de JWT
+  en APIs REST, inicio de sesión único y microservicios. Un JWT firmado tiene
+  encabezado, datos (claims) y firma. Se pueden leer los claims de un token
+  firmado sin cifrado, pero si alguien modifica esos datos, la verificación
+  de la firma debe fallar.
+• 00:48–01:09 | En VS Code se revisaron las propiedades de la aplicación y el
+  servicio que genera y valida tokens. El ejemplo incluye el usuario como
+  sujeto, los roles y la fecha de expiración. La guía propone probar una
+  ruta pública, una protegida sin token y solicitudes con distintos perfiles.
+• 01:12–01:36 | Se usó Hoppscotch para hacer el login y enviar el JWT como
+  Bearer. En una captura se ve un 200 con la cuenta de estudiante y una
+  respuesta que indica que el recurso admite a cualquier usuario autenticado.
+  El nombre de una ruta por sí solo no determina el rol que exige: eso lo
+  define la configuración de Spring Security. Al final se vio un login
+  exitoso como docente y un 200 en el panel restringido al rol ADMIN.
+
+7. JUEVES 19/11 — SEGUNDA GRABACIÓN: PROYECTO JWT DESDE CERO
+
+• 00:09–00:39 | Se preparó VS Code con Java, se generó un proyecto Maven con
+  Spring Initializr y se incorporaron Spring Web, Spring Security y las
+  dependencias de JJWT.
+• 00:39–00:57 | Se configuraron el puerto, la clave de firma y el vencimiento
+  del token. Se definieron AuthRequest (credenciales de entrada) y
+  AuthResponse (token Bearer y vigencia). JwtService genera y valida tokens.
+  La guía también incorporó cuentas de laboratorio y BCrypt.
+• 01:00–01:18 | Se integraron la configuración de seguridad, el filtro JWT,
+  el controlador de login y el controlador de prueba. En el tramo final se
+  revisaron las dependencias y la consola de arranque y se abrió una ruta
+  local en el navegador. La batería de pruebas HTTP se ve con más detalle
+  en la primera grabación de ese día.
+
+REPASO RÁPIDO
+
+• Persistencia: JPA conecta las entidades Java con las tablas para que los
+  datos guardados en MySQL sobrevivan al reinicio de la aplicación.
+• Autenticación: comprueba quién solicita el acceso. Autorización: comprueba
+  si esa identidad puede usar una ruta o ejecutar una operación.
+• BCrypt y JWT cumplen funciones distintas. BCrypt verifica contraseñas
+  mediante hashes. La firma JWT permite comprobar la integridad del token.
+• Para verificar una API protegida, prueba estos cuatro casos: ruta pública,
+  solicitud sin autenticación, usuario autenticado con el rol equivocado y
+  usuario autenticado con el rol permitido. Revisa el resultado de cada
+  caso según las reglas configuradas.
