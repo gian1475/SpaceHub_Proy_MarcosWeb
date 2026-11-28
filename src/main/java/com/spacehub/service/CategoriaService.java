@@ -6,6 +6,8 @@ import com.spacehub.repository.ServicioRepository;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
 import java.util.List;
 
 @Service
@@ -20,7 +22,7 @@ public class CategoriaService {
     public List<Categoria> listar() { return categorias.findAll(Sort.by("id")); }
     public Categoria buscar(Long id) {
         return categorias.findById(id).orElseThrow(() ->
-                new ErrorAplicacion(ErrorAplicacion.Tipo.NO_ENCONTRADO, "La categoría no existe."));
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "La categoría no existe."));
     }
     public boolean nombreExiste(String nombre, Long id) {
         return id == null ? categorias.existsByNombreIgnoreCase(nombre)

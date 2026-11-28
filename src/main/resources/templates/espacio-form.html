@@ -17,7 +17,6 @@
 <form method="post" th:action="@{${baseEspacios + '/guardar'}}" th:object="${servicioForm}">
 <input type="hidden" name="_csrf" th:value="${session.csrf}">
 <input type="hidden" th:field="*{id}">
-<input type="hidden" th:field="*{version}">
 <div th:if="${#fields.hasAnyErrors()}" class="alert alert-danger" role="alert"><p class="mb-1">Revisa los datos del formulario:</p><ul class="mb-0"><li th:each="err : ${#fields.allErrors()}" th:text="${err}"></li></ul></div>
 <div class="row g-3">
 <div class="col-12"><label class="form-label" for="nombre">Nombre *</label>

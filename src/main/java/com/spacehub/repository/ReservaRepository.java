@@ -8,20 +8,14 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.EntityGraph;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface ReservaRepository extends JpaRepository<Reserva, Long> {
 
-    @EntityGraph(attributePaths = {"servicio", "usuario"})
-    List<Reserva> findTop20ByOrderByIdDesc();
-
     /** Listado del administrador: une reservas, usuarios, servicios y categorías y arma el DTO. */
-    String CONSULTA_LISTADO = """
+    @Query("""
         select new com.spacehub.dto.ReservaListadoDTO(
             r.id, concat(concat(u.nombres, ' '), u.apellidos), u.correo,
             s.nombre, c.nombre, r.fecha, r.horaInicio, r.horaFin, r.total, r.estado)
@@ -29,15 +23,9 @@ public interface ReservaRepository extends JpaRepository<Reserva, Long> {
         where (:categoriaId is null or c.id = :categoriaId)
           and (:espacioId is null or s.id = :espacioId)
         order by r.fecha desc, r.horaInicio desc, r.id desc
-        """;
-
-    @Query(CONSULTA_LISTADO)
+        """)
     List<ReservaListadoDTO> consultarListado(@Param("categoriaId") Long categoriaId,
                                              @Param("espacioId") Long espacioId);
-
-    @Query(CONSULTA_LISTADO)
-    Page<ReservaListadoDTO> consultarListado(@Param("categoriaId") Long categoriaId,
-            @Param("espacioId") Long espacioId, Pageable pageable);
 
     /** Reservas Pendiente o Aprobada del mismo espacio que se cruzan con el horario indicado. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -56,13 +44,8 @@ public interface ReservaRepository extends JpaRepository<Reserva, Long> {
     @Query("select sum(r.total) from Reserva r where upper(r.estado) <> upper(:estado)")
     BigDecimal sumarTotalExcepto(@Param("estado") String estado);
 
-    @EntityGraph(attributePaths = {"servicio", "usuario"})
-    Page<Reserva> findByServicioPropietarioIdOrderByIdDesc(Long propietarioId, Pageable pageable);
+    List<Reserva> findByServicioPropietarioIdOrderByIdDesc(Long propietarioId);
 
-    @EntityGraph(attributePaths = {"servicio", "usuario"})
-    Page<Reserva> findByUsuarioIdOrderByIdDesc(Long usuarioId, Pageable pageable);
-
-    @EntityGraph(attributePaths = {"servicio", "usuario"})
     List<Reserva> findByUsuarioIdOrderByIdDesc(Long usuarioId);
 
     long countByEstadoIgnoreCase(String estado);

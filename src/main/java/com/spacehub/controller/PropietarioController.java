@@ -39,7 +39,7 @@ public class PropietarioController {
 
     @InitBinder("servicioForm")
     public void binder(WebDataBinder binder) {
-        FormulariosWeb.configurarServicio(binder);
+        ServicioForm.configurarBinder(binder);
     }
 
     @ModelAttribute
@@ -51,10 +51,8 @@ public class PropietarioController {
     }
 
     @GetMapping
-    public String listar(@RequestParam(defaultValue = "0") int pagina, Model model, HttpSession session) {
-        var resultado = espacios.listarPropios(usuarioId(session), pagina);
-        model.addAttribute("pagina", resultado);
-        model.addAttribute("servicios", resultado.getContent());
+    public String listar(Model model, HttpSession session) {
+        model.addAttribute("servicios", espacios.listarPropios(usuarioId(session)));
         return "espacios-gestion";
     }
 
@@ -82,9 +80,6 @@ public class PropietarioController {
         }
         try {
             espacios.guardarPropio(servicioForm, usuarios.findOneById(usuarioId(session)).orElseThrow());
-        } catch (ConcurrencyFailureException ex) {
-            errores.reject("concurrencia", MensajesWeb.EDICION_DESACTUALIZADA);
-            return formulario(model);
         } catch (IllegalArgumentException | DataIntegrityViolationException ex) {
             errores.reject("datos", "No se pudo guardar. Revisa la categoría, imágenes y comodidades.");
             return formulario(model);
@@ -105,10 +100,8 @@ public class PropietarioController {
     }
 
     @GetMapping("/reservas")
-    public String reservas(@RequestParam(defaultValue = "0") int pagina, HttpSession session, Model model) {
-        var resultado = reservas.listarDePropietario(usuarioId(session), pagina);
-        model.addAttribute("pagina", resultado);
-        model.addAttribute("reservas", resultado.getContent());
+    public String reservas(HttpSession session, Model model) {
+        model.addAttribute("reservas", reservas.listarDePropietario(usuarioId(session)));
         return "propietario/reservas";
     }
 

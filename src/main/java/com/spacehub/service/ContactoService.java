@@ -7,8 +7,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @Transactional(readOnly = true)
@@ -21,8 +23,7 @@ public class ContactoService {
 
     @Transactional
     public void guardar(ContactoForm form) {
-        mensajes.saveAndFlush(new MensajeContacto(form.getNombre(), form.getCorreo(), form.getMotivo(), form.getMensaje(),
-                java.time.LocalDateTime.now(ReservaService.ZONA_LIMA)));
+        mensajes.saveAndFlush(new MensajeContacto(form));
     }
 
     /** Bandeja paginada (20 por página), opcionalmente filtrada por atendido. */
@@ -34,7 +35,7 @@ public class ContactoService {
     @Transactional
     public void estado(Long id, boolean atendido) {
         MensajeContacto mensaje = mensajes.findById(id)
-                .orElseThrow(() -> new ErrorAplicacion(ErrorAplicacion.Tipo.NO_ENCONTRADO));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         mensaje.setAtendido(atendido);
     }
 }

@@ -14,6 +14,10 @@ public class Reserva {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "servicio_id", nullable = false)
     private Servicio servicio;
+    @Transient
+    private String clienteNombre;
+    @Transient
+    private String clienteCorreo;
     @Column(nullable = false)
     private LocalDate fecha;
     @Column(name = "hora_inicio", nullable = false)
@@ -33,19 +37,22 @@ public class Reserva {
     public Reserva() {
     }
 
-    public Reserva(Servicio servicio, Usuario usuario, LocalDate fecha,
-            LocalTime horaInicio, LocalTime horaFin, java.math.BigDecimal total) {
-        this.servicio = java.util.Objects.requireNonNull(servicio);
-        this.usuario = java.util.Objects.requireNonNull(usuario);
+    public Reserva(Long id, Servicio servicio, String clienteNombre, String clienteCorreo, LocalDate fecha,
+                   LocalTime horaInicio, LocalTime horaFin, double total, String estado) {
+        this.id = id;
+        this.servicio = servicio;
+        this.clienteNombre = clienteNombre;
+        this.clienteCorreo = clienteCorreo;
         this.fecha = fecha;
         this.horaInicio = horaInicio;
         this.horaFin = horaFin;
-        this.total = total;
-        this.estado = EstadoReserva.PENDIENTE.texto();
+        this.total = java.math.BigDecimal.valueOf(total);
+        this.estado = estado;
     }
 
     public String getDuracionTexto() {
-        return com.spacehub.model.HorarioReserva.duracionTexto(horaInicio, horaFin);
+        long minutos = horaInicio == null || horaFin == null ? 0 : java.time.Duration.between(horaInicio, horaFin).toMinutes();
+        return (minutos / 60) + " h" + (minutos % 60 == 0 ? "" : " " + (minutos % 60) + " min");
     }
 
     public Long getId() {
@@ -65,11 +72,11 @@ public class Reserva {
     }
 
     public String getClienteNombre() {
-        return usuario.getNombres() + " " + usuario.getApellidos();
+        return usuario != null ? usuario.getNombres() + " " + usuario.getApellidos() : clienteNombre;
     }
 
     public String getClienteCorreo() {
-        return usuario.getCorreo();
+        return usuario != null ? usuario.getCorreo() : clienteCorreo;
     }
 
     public LocalDate getFecha() {
@@ -96,10 +103,15 @@ public class Reserva {
         this.horaFin = horaFin;
     }
 
-    public void setTotal(java.math.BigDecimal total) { this.total = total; }
+    public java.math.BigDecimal getTotalDecimal() { return total; }
+    public void setTotalDecimal(java.math.BigDecimal total) { this.total = total; }
 
-    public java.math.BigDecimal getTotal() {
-        return total == null ? java.math.BigDecimal.ZERO : total;
+    public double getTotal() {
+        return total == null ? 0 : total.doubleValue();
+    }
+
+    public void setTotal(double total) {
+        this.total = java.math.BigDecimal.valueOf(total);
     }
 
     public String getEstado() {
@@ -107,6 +119,6 @@ public class Reserva {
     }
 
     public void setEstado(String estado) {
-        this.estado = EstadoReserva.desde(estado).texto();
+        this.estado = estado;
     }
 }

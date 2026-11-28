@@ -10,10 +10,6 @@ public class Servicio {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    @Version
-    @Column(nullable = false)
-    private long version;
-    public long getVersion() { return version; }
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "propietario_id")
     private Usuario propietario;
@@ -32,7 +28,6 @@ public class Servicio {
     private String referencia;
     @Column(name = "precio_por_hora", nullable = false, precision = 10, scale = 2)
     private java.math.BigDecimal precioPorHora;
-    @org.hibernate.annotations.BatchSize(size = 20)
     @OneToMany(mappedBy = "servicio", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("id ASC")
     private List<ServicioImagen> imagenesPersistidas = new java.util.ArrayList<>();
@@ -71,7 +66,7 @@ public class Servicio {
         this.referencia = referencia;
         this.precioPorHora = java.math.BigDecimal.valueOf(precioPorHora);
         this.capacidad = capacidad;
-        this.estado = EstadoEspacio.desde(estado).texto();
+        this.estado = estado;
         this.descripcionCorta = descripcionCorta;
         this.descripcion = descripcion;
         this.servicios = servicios;
@@ -127,11 +122,16 @@ public class Servicio {
         this.referencia = referencia;
     }
 
-    public void setPrecioPorHora(java.math.BigDecimal precio) { this.precioPorHora = precio; }
+    public void setPrecioPorHoraDecimal(java.math.BigDecimal precio) { this.precioPorHora = precio; }
 
+    public java.math.BigDecimal getPrecioPorHoraDecimal() { return precioPorHora; }
 
-    public java.math.BigDecimal getPrecioPorHora() {
-        return precioPorHora == null ? java.math.BigDecimal.ZERO : precioPorHora;
+    public double getPrecioPorHora() {
+        return precioPorHora == null ? 0 : precioPorHora.doubleValue();
+    }
+
+    public void setPrecioPorHora(double precioPorHora) {
+        this.precioPorHora = java.math.BigDecimal.valueOf(precioPorHora);
     }
 
     public int getCapacidad() {
@@ -147,7 +147,7 @@ public class Servicio {
     }
 
     public void setEstado(String estado) {
-        this.estado = EstadoEspacio.desde(estado).texto();
+        this.estado = estado;
     }
 
     public String getDescripcionCorta() {

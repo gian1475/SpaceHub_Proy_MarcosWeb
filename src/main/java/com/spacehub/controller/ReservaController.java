@@ -27,10 +27,8 @@ public class ReservaController {
 
     /** Historial del usuario de la sesión: el id nunca llega desde el navegador. */
     @GetMapping("/reservas")
-    public String reservas(@org.springframework.web.bind.annotation.RequestParam(defaultValue = "0") int pagina, Model model, HttpSession session) {
-        var resultado = reservaService.listarPorUsuario((Long) session.getAttribute("usuarioId"), pagina);
-        model.addAttribute("pagina", resultado);
-        model.addAttribute("reservas", resultado.getContent());
+    public String reservas(Model model, HttpSession session) {
+        model.addAttribute("reservas", reservaService.listarPorUsuario((Long) session.getAttribute("usuarioId")));
         return "reservas";
     }
 
@@ -60,7 +58,7 @@ public class ReservaController {
                     "Solicitud #RES-%d registrada por S/ %.2f.", nueva.getId(), nueva.getTotal()));
             return "redirect:/reservas";
         } catch (ConcurrencyFailureException ex) {
-            flash.addFlashAttribute("error", MensajesWeb.CONCURRENCIA);
+            flash.addFlashAttribute("error", AdminReservaController.MENSAJE_CONCURRENCIA);
         } catch (IllegalArgumentException ex) {
             flash.addFlashAttribute("error", ex.getMessage());
         }

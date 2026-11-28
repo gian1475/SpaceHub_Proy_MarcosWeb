@@ -1,7 +1,7 @@
 package com.spacehub.dto;
 
-import com.spacehub.model.HorarioReserva;
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
@@ -47,6 +47,7 @@ public class ReservaListadoDTO {
 
     /** Duración legible, por ejemplo "2 h" o "1 h 30 min". */
     public String getDuracionTexto() {
-        return HorarioReserva.duracionTexto(horaInicio, horaFin);
+        long minutos = Duration.between(horaInicio, horaFin).toMinutes();
+        return (minutos / 60) + " h" + (minutos % 60 == 0 ? "" : " " + minutos % 60 + " min");
     }
 }

@@ -1,6 +1,5 @@
 package com.spacehub.form;
 
-import com.spacehub.model.EstadoEspacio;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
@@ -13,8 +12,8 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.net.URI;
 import java.util.List;
-
-
+import org.springframework.beans.propertyeditors.StringTrimmerEditor;
+import org.springframework.web.bind.WebDataBinder;
 
 /** Formulario de espacios, compartido por el administrador y el propietario. */
 public class ServicioForm {
@@ -22,9 +21,6 @@ public class ServicioForm {
     private static final int MAX_COMODIDADES = 30;
 
     private Long id;
-    private Long version;
-    public Long getVersion() { return version; }
-    public void setVersion(Long version) { this.version = version; }
     @NotBlank(message = "El nombre es obligatorio.")
     @Size(min = 3, max = 100, message = "Use entre 3 y 100 caracteres.")
     private String nombre;
@@ -47,7 +43,7 @@ public class ServicioForm {
     @Max(1000)
     private Integer capacidad;
     @NotBlank
-    @Pattern(regexp = EstadoEspacio.PATRON, message = "Seleccione un estado válido.")
+    @Pattern(regexp = "Disponible|Ocupado", message = "Seleccione un estado válido.")
     private String estado = "Disponible";
     @Size(max = 200)
     private String descripcionCorta;
@@ -57,6 +53,13 @@ public class ServicioForm {
     private String imagenes;
     @Size(max = 10000)
     private String comodidades;
+
+    /** Campos que se aceptan desde el formulario y recorte de espacios en blanco (vacío → null). */
+    public static void configurarBinder(WebDataBinder binder) {
+        binder.setAllowedFields("id", "nombre", "categoriaId", "distrito", "direccion", "referencia", "precioPorHora",
+                "capacidad", "estado", "descripcionCorta", "descripcion", "imagenes", "comodidades");
+        binder.registerCustomEditor(String.class, new StringTrimmerEditor(false));
+    }
 
     /** Divide un texto en líneas no vacías y sin espacios a los lados. */
     public static List<String> lineas(String texto) {

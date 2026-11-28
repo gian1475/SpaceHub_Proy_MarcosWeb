@@ -4,11 +4,6 @@ Aplicación académica para consultar espacios y gestionar reservas con Spring B
 
 ## Ejecutar
 
-Si ya tienes una base de una entrega anterior, ejecuta primero
-[`database/migrations/V001_compatibilidad_y_version.sql`](database/migrations/V001_compatibilidad_y_version.sql)
-en MySQL Workbench. El arranque ahora solo valida el esquema; no modifica tablas.
-La instalación nueva sigue usando `database/01_schema.sql` y `database/02_seed.sql`.
-
 Abre esta carpeta, la que contiene `pom.xml`, en VS Code. Con MySQL encendido y los datos importados, ejecuta:
 
 ```powershell
@@ -27,9 +22,6 @@ node --test src/test/js/interfaz.test.cjs cliente-api/server.test.cjs cliente-ap
 ```
 
 Las pruebas Java usan H2 en memoria y no modifican MySQL. Las pruebas JavaScript requieren Node.js 18 o superior. Los archivos de compilación se generan en `target/`.
-
-La prueba opcional con MySQL real y el registro de mejoras se explican en
-[`database/README.md`](database/README.md) y [`docs/MEJORAS_AVANCE_ROD_2.md`](docs/MEJORAS_AVANCE_ROD_2.md).
 
 ## Alcance
 
