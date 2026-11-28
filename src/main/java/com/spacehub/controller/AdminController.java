@@ -21,8 +21,8 @@ public class AdminController {
 
     @GetMapping("/administracion")
     public String administracion(Model model) {
-        model.addAttribute("servicios", servicioService.listarTodos());
-        model.addAttribute("reservas", reservaService.listarTodas());
+        model.addAttribute("servicios", servicioService.listarPagina(0).getContent());
+        model.addAttribute("reservas", reservaService.listarRecientes());
         model.addAttribute("totalEspacios", reservaService.obtenerTotalEspacios());
         model.addAttribute("totalReservas", reservaService.obtenerTotalReservas());
         model.addAttribute("pendientes", reservaService.obtenerReservasPendientesCount());

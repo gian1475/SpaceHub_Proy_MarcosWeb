@@ -2,6 +2,41 @@ http://localhost:8080
 
 # SpaceHub Guía de instalación y ejecución
 
+## Actualización de Avance-Rod-2
+
+Para una base existente, haz una copia de respaldo y ejecuta
+`database/migrations/V001_compatibilidad_y_version.sql` antes de arrancar esta rama.
+El script agrega las columnas de compatibilidad y `servicios.version`, comprueba
+la relación de propietario y registra la migración. Se puede repetir si una
+ejecución se interrumpe. No edites una migración aplicada: agrega otra versión.
+Hibernate mantiene `ddl-auto=validate`; el código Java ya no ejecuta DDL.
+
+Para instalar desde cero, usa `01_schema.sql` y después `02_seed.sql`, como antes.
+La migración es compatible también con esa instalación.
+
+### Prueba opcional con MySQL real
+
+Requiere un servidor de pruebas y un usuario con permiso para crear y eliminar
+bases. El script crea nombres `spacehub_test_*`, comprueba instalación nueva y
+actualización con datos, aplica la migración dos veces y elimina únicamente las
+bases temporales creadas por esa ejecución.
+
+```powershell
+$env:SPACEHUB_TEST_MYSQL_BIN = 'C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe'
+$env:SPACEHUB_TEST_MYSQL_PORT = '3306'
+$env:SPACEHUB_TEST_MYSQL_USER = 'root'
+# Si hace falta, configura MYSQL_PWD solo en esta terminal; no lo guardes en Git.
+node database/verificar-migraciones.cjs
+```
+
+### Perfil de despliegue opcional
+
+Con `SPRING_PROFILES_ACTIVE=prod`, configura `SPACEHUB_DB_URL`,
+`SPACEHUB_DB_USER`, `SPACEHUB_DB_PASSWORD` y `SPACEHUB_JWT_SECRET`.
+El perfil exige una clave JWT persistente, usa cookies seguras bajo HTTPS y
+desactiva la compatibilidad de contraseñas antiguas en texto plano. El inicio
+local habitual conserva su funcionamiento.
+
 ## JWT y gestión de usuarios
 
 ADMIN dispone de `/admin/usuarios` para listar cuentas, cambiar entre ADMIN, CLIENTE y PROPIETARIO y activar o desactivar usuarios. No puede quitarse su propio rol ni desactivar su cuenta. Los cambios de rol o estado revocan los JWT anteriores. Las cuentas desactivadas no pueden iniciar sesión ni usar sesiones web existentes.
@@ -32,7 +67,7 @@ Remove-Variable cuerpoApi,credencialesApi
 
 Sin configuración adicional se genera una clave aleatoria al arrancar, por lo que reiniciar Spring invalida los tokens anteriores. Para conservar la clave entre arranques, configura `SPACEHUB_JWT_SECRET` con al menos 32 bytes aleatorios codificados en Base64 antes de iniciar Spring. No guardes esa clave en Git.
 
-La actualización de MySQL añade automáticamente `usuarios.activo` y `usuarios.version_token` sin borrar cuentas. No vuelvas a importar el seed en una base existente. Para ejecutar el consumidor independiente: `node cliente-api/server.cjs` y abrir la dirección que imprime la terminal.
+Para actualizar una base existente, ejecuta primero `database/migrations/V001_compatibilidad_y_version.sql` en MySQL Workbench. Es repetible y conserva datos. No vuelvas a importar el seed. Spring Boot solo valida el esquema.
 
 Esta guía explica lo que implementamos y cómo ejecutar SpaceHub desde VS Code, PowerShell y MySQL Workbench en Windows.
 
@@ -385,7 +420,7 @@ El servidor rechaza con HTTP 400 una categoría inexistente, un espacio sin cate
 4. Mostrar `ReservaListadoDTO.java`, la consulta en `ReservaRepository.java`, el método `consultarListado` de `ReservaService` y el método `listar` de `AdminReservaController`.
 5. Explicar: Entidades = tablas y relaciones; DTO = datos de salida del listado; formularios = datos de entrada y validaciones.
 
-No se necesitan nuevas tablas ni volver a ejecutar el seed. Reinicia Spring Boot después de actualizar el código.
+Para esta rama ejecuta la migracion V001 antes de reiniciar Spring Boot. No vuelvas a importar el seed.
 
 La prueba `consultasConDtoYCascadasEnDosPaginas` cubre los datos del DTO, filtros de ambas páginas, categorías vacías, combinaciones inválidas, enlaces anteriores y acceso público/administrativo. Se ejecuta junto con las pruebas existentes mediante `mvnw.cmd verify`.
 

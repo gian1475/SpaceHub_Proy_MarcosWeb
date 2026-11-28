@@ -25,7 +25,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @PreAuthorize("hasRole('ADMIN')")
 @RequestMapping("/admin/reservas")
 public class AdminReservaController {
-    static final String MENSAJE_CONCURRENCIA = "Otra solicitud está modificando este espacio. Intenta de nuevo.";
     private static final String LISTADO = "redirect:/admin/reservas";
 
     private final ReservaService reservas;
@@ -43,9 +42,16 @@ public class AdminReservaController {
 
     @GetMapping
     public String listar(@RequestParam(required = false) Long categoriaId,
-            @RequestParam(required = false) Long espacioId, Model model) {
-        consultas.preparar(categoriaId, espacioId, model);
-        model.addAttribute("reservas", reservas.consultarListado(categoriaId, espacioId));
+            @RequestParam(required = false) Long espacioId,
+            @RequestParam(defaultValue = "0") int pagina, Model model) {
+        var filtros = consultas.preparar(categoriaId, espacioId);
+        model.addAttribute("categorias", filtros.categorias());
+        model.addAttribute("espaciosFiltro", filtros.espaciosFiltro());
+        model.addAttribute("categoriaId", filtros.categoriaId());
+        model.addAttribute("espacioId", filtros.espacioId());
+        var resultado = reservas.consultarListado(categoriaId, espacioId, pagina);
+        model.addAttribute("pagina", resultado);
+        model.addAttribute("reservas", resultado.getContent());
         return "admin/reservas";
     }
 
@@ -71,7 +77,7 @@ public class AdminReservaController {
             errores.reject("reserva", ex.getMessage());
             return formulario(reservaForm, model);
         } catch (ConcurrencyFailureException ex) {
-            errores.reject("concurrencia", MENSAJE_CONCURRENCIA);
+            errores.reject("concurrencia", MensajesWeb.CONCURRENCIA);
             return formulario(reservaForm, model);
         }
         flash.addFlashAttribute("mensaje", "Reserva actualizada correctamente.");
@@ -86,7 +92,7 @@ public class AdminReservaController {
         } catch (IllegalArgumentException ex) {
             flash.addFlashAttribute("error", ex.getMessage());
         } catch (ConcurrencyFailureException ex) {
-            flash.addFlashAttribute("error", MENSAJE_CONCURRENCIA);
+            flash.addFlashAttribute("error", MensajesWeb.CONCURRENCIA);
         }
         return LISTADO;
     }
@@ -97,7 +103,7 @@ public class AdminReservaController {
             reservas.eliminar(id);
             flash.addFlashAttribute("mensaje", "Reserva eliminada correctamente.");
         } catch (ConcurrencyFailureException ex) {
-            flash.addFlashAttribute("error", MENSAJE_CONCURRENCIA);
+            flash.addFlashAttribute("error", MensajesWeb.CONCURRENCIA);
         }
         return LISTADO;
     }

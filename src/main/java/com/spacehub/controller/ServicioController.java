@@ -24,12 +24,19 @@ public class ServicioController {
     @GetMapping("/servicios")
     public String servicios(@RequestParam(required = false) String categoria,
             @RequestParam(required = false) Long categoriaId,
-            @RequestParam(required = false) Long espacioId, Model model) {
+            @RequestParam(required = false) Long espacioId,
+            @RequestParam(defaultValue = "0") int pagina, Model model) {
         if (categoriaId == null) {
             categoriaId = consultas.categoriaPorNombre(categoria);
         }
-        consultas.preparar(categoriaId, espacioId, model);
-        model.addAttribute("servicios", consultas.consultar(categoriaId, espacioId));
+        var filtros = consultas.preparar(categoriaId, espacioId);
+        model.addAttribute("categorias", filtros.categorias());
+        model.addAttribute("espaciosFiltro", filtros.espaciosFiltro());
+        model.addAttribute("categoriaId", filtros.categoriaId());
+        model.addAttribute("espacioId", filtros.espacioId());
+        var resultado = consultas.consultar(categoriaId, espacioId, pagina);
+        model.addAttribute("pagina", resultado);
+        model.addAttribute("servicios", resultado.getContent());
         return "servicios";
     }
 

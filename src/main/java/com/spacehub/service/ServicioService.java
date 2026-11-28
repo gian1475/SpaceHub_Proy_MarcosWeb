@@ -1,5 +1,9 @@
 package com.spacehub.service;
 
+import org.springframework.dao.OptimisticLockingFailureException;
+import com.spacehub.dto.EspacioDTO;
+import com.spacehub.dto.CategoriaDTO;
+import org.springframework.data.domain.Page;
 import com.spacehub.form.ServicioForm;
 import com.spacehub.model.Categoria;
 import com.spacehub.model.Servicio;
@@ -12,10 +16,8 @@ import com.spacehub.repository.ServicioRepository;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.Sort;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @Transactional(readOnly = true)
@@ -33,7 +35,31 @@ public class ServicioService {
         this.reservas = reservas;
     }
 
+    public List<CategoriaDTO> categoriasApi() {
+        return listarCategorias().stream().map(c -> new CategoriaDTO(c.getId(), c.getNombre(), c.getDescripcion())).toList();
+    }
+
+    public List<EspacioDTO> espaciosApi(Long categoriaId) {
+        if (categoriaId != null && !categoriaExiste(categoriaId)) {
+            throw new IllegalArgumentException("La categoria no existe.");
+        }
+        return (categoriaId == null ? listarTodos() : listarPorCategoria(categoriaId)).stream()
+                .map(EspacioDTO::desde).toList();
+    }
+
+    public EspacioDTO espacioApi(Long id) {
+        return EspacioDTO.desde(buscarObligatorio(id));
+    }
+
     // ---------- Consultas ----------
+
+    public Page<Servicio> listarPagina(int pagina) {
+        return servicioRepository.findAll(Paginacion.de(pagina));
+    }
+
+    public Page<Servicio> listarPropios(Long id, int pagina) {
+        return servicioRepository.findByPropietarioIdOrderByIdDesc(id, Paginacion.de(pagina));
+    }
 
     public List<Servicio> listarTodos() {
         return servicioRepository.findAll(Sort.by("id"));
@@ -61,7 +87,7 @@ public class ServicioService {
 
     public Servicio buscarObligatorio(Long id) {
         return servicioRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "El espacio no existe."));
+                .orElseThrow(() -> new ErrorAplicacion(ErrorAplicacion.Tipo.NO_ENCONTRADO, "El espacio no existe."));
     }
 
     /** Copia el espacio al formulario: imágenes y comodidades van una por línea. */
@@ -69,12 +95,13 @@ public class ServicioService {
         Servicio s = buscarObligatorio(id);
         ServicioForm f = new ServicioForm();
         f.setId(s.getId());
+        f.setVersion(s.getVersion());
         f.setNombre(s.getNombre());
         f.setCategoriaId(s.getCategoria().getId());
         f.setDistrito(s.getDistrito());
         f.setDireccion(s.getDireccion());
         f.setReferencia(s.getReferencia());
-        f.setPrecioPorHora(s.getPrecioPorHoraDecimal());
+        f.setPrecioPorHora(s.getPrecioPorHora());
         f.setCapacidad(s.getCapacidad());
         f.setEstado(s.getEstado());
         f.setDescripcionCorta(s.getDescripcionCorta());
@@ -105,7 +132,7 @@ public class ServicioService {
     public void exigirPropietario(Long id, Long propietarioId) {
         Usuario propietario = buscarObligatorio(id).getPropietario();
         if (propietario == null || !propietario.getId().equals(propietarioId)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+            throw new ErrorAplicacion(ErrorAplicacion.Tipo.SIN_PERMISO);
         }
     }
 
@@ -134,6 +161,10 @@ public class ServicioService {
         Categoria categoria = categoriaRepository.findById(form.getCategoriaId())
                 .orElseThrow(() -> new IllegalArgumentException("Seleccione una categoría existente."));
         Servicio servicio = form.getId() == null ? new Servicio() : buscarObligatorio(form.getId());
+        if (form.getId() != null && (form.getVersion() == null || form.getVersion() != servicio.getVersion())) {
+            throw new OptimisticLockingFailureException(
+                    "El espacio cambió desde que abriste el formulario. Vuelve a abrirlo antes de guardar.");
+        }
         if (form.getId() == null && propietario != null) {
             servicio.setPropietario(propietario);
         }
@@ -149,7 +180,7 @@ public class ServicioService {
         s.setDistrito(f.getDistrito());
         s.setDireccion(f.getDireccion());
         s.setReferencia(f.getReferencia());
-        s.setPrecioPorHoraDecimal(f.getPrecioPorHora());
+        s.setPrecioPorHora(f.getPrecioPorHora());
         s.setCapacidad(f.getCapacidad());
         s.setEstado(f.getEstado());
         s.setDescripcionCorta(f.getDescripcionCorta());
