@@ -63,9 +63,6 @@ public interface ReservaRepository extends JpaRepository<Reserva, Long> {
     Page<Reserva> findByUsuarioIdOrderByIdDesc(Long usuarioId, Pageable pageable);
 
     @EntityGraph(attributePaths = {"servicio", "usuario"})
-    List<Reserva> findByServicioPropietarioIdOrderByIdDesc(Long propietarioId);
-
-    @EntityGraph(attributePaths = {"servicio", "usuario"})
     List<Reserva> findByUsuarioIdOrderByIdDesc(Long usuarioId);
 
     long countByEstadoIgnoreCase(String estado);

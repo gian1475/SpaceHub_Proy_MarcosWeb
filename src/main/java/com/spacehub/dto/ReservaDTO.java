@@ -9,6 +9,6 @@ public record ReservaDTO(Long id, Long espacioId, String espacio, LocalDate fech
         LocalTime horaFin, BigDecimal total, String estado) {
     public static ReservaDTO desde(Reserva r) {
         return new ReservaDTO(r.getId(), r.getServicio().getId(), r.getServicio().getNombre(), r.getFecha(),
-                r.getHoraInicio(), r.getHoraFin(), r.getTotalDecimal(), r.getEstado());
+                r.getHoraInicio(), r.getHoraFin(), r.getTotal(), r.getEstado());
     }
 }

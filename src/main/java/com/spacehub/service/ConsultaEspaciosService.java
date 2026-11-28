@@ -37,8 +37,4 @@ public class ConsultaEspaciosService {
     public Page<Servicio> consultar(Long categoriaId, Long espacioId, int pagina) {
         return espacios.consultarCatalogo(categoriaId, espacioId, Paginacion.de(pagina));
     }
-
-    public List<Servicio> consultar(Long categoriaId, Long espacioId) {
-        return espacios.consultarCatalogo(categoriaId, espacioId);
-    }
 }

@@ -127,9 +127,8 @@ public class Servicio {
         this.referencia = referencia;
     }
 
-    public void setPrecioPorHoraDecimal(java.math.BigDecimal precio) { this.precioPorHora = precio; }
+    public void setPrecioPorHora(java.math.BigDecimal precio) { this.precioPorHora = precio; }
 
-    public java.math.BigDecimal getPrecioPorHoraDecimal() { return precioPorHora; }
 
     public java.math.BigDecimal getPrecioPorHora() {
         return precioPorHora == null ? java.math.BigDecimal.ZERO : precioPorHora;

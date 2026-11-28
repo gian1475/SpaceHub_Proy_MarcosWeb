@@ -35,9 +35,6 @@ public interface ServicioRepository extends JpaRepository<Servicio, Long> {
         """;
 
     @Query(CONSULTA_LISTADO)
-    List<Servicio> consultarCatalogo(@Param("categoriaId") Long categoriaId, @Param("espacioId") Long espacioId);
-
-    @Query(CONSULTA_LISTADO)
     Page<Servicio> consultarCatalogo(@Param("categoriaId") Long categoriaId,
             @Param("espacioId") Long espacioId, Pageable pageable);
 

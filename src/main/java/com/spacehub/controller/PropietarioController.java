@@ -83,7 +83,7 @@ public class PropietarioController {
         try {
             espacios.guardarPropio(servicioForm, usuarios.findOneById(usuarioId(session)).orElseThrow());
         } catch (ConcurrencyFailureException ex) {
-            errores.reject("concurrencia", "El espacio cambió. Vuelve al listado y abre de nuevo el formulario.");
+            errores.reject("concurrencia", MensajesWeb.EDICION_DESACTUALIZADA);
             return formulario(model);
         } catch (IllegalArgumentException | DataIntegrityViolationException ex) {
             errores.reject("datos", "No se pudo guardar. Revisa la categoría, imágenes y comodidades.");

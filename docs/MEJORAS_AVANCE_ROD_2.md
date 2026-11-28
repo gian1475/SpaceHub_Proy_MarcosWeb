@@ -51,3 +51,13 @@ atribuyen métricas CRAP, índices de similitud ni resultados de mutación.
 - Pendiente y Aprobada: ocupan el horario. Rechazada: libera el horario.
 - Disponible: admite solicitudes nuevas. Ocupado: impide nuevas solicitudes.
 - Propietario: usuario que gestiona sus espacios y sus solicitudes recibidas.
+
+## Segunda revisión: simplificación
+
+- Se retiraron las variantes sin uso de consultas de catálogo y reservas del propietario, junto con sus métodos de repositorio.
+- Se unificaron los accesos monetarios en `total` y `precioPorHora`, conservando `BigDecimal` y actualizando Java y Thymeleaf.
+- El constructor de reserva recibe directamente usuario, espacio e importe decimal. Se eliminaron los campos temporales de nombre y correo: los datos provienen del usuario asociado.
+- Las pruebas reutilizan la creación de espacios con valores comunes y el cliente MVC sin sesión. Se conservan las 37 pruebas Java.
+- Se centralizó el mensaje de edición desactualizada. Se mantuvieron los controladores separados: fusionarlos habría añadido complejidad a los permisos para un ahorro pequeño.
+- Se verificó la línea base y después la simplificación: `mvnw.cmd verify` y las seis pruebas JavaScript pasan. No se modificó el esquema SQL.
+- El Java de aplicación pasa de 3.476 a 3.453 líneas (23 menos). El beneficio principal es retirar caminos, campos y accesos duplicados; no se comprimieron instrucciones para reducir el conteo.

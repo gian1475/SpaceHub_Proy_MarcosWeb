@@ -13,9 +13,7 @@ class CatalogoIntegracionTests extends SpacehubTestBase {
         var categoria = new com.spacehub.model.Categoria(null, "Paginacion", "bi-house", "");
         entityManager.persist(categoria);
         for (int i = 0; i < 21; i++) {
-            entityManager.persist(new com.spacehub.model.Servicio(null, "Espacio " + i, categoria,
-                    "Lima", "Direccion", "", 25.50, 10, "Disponible", "", "",
-                    new java.util.ArrayList<>(), null));
+            crearEspacio("Espacio " + i, categoria, 25.50, 10);
         }
         entityManager.flush();
         assertEquals(20, servicioService.listarPagina(0).getNumberOfElements());
@@ -61,7 +59,7 @@ class CatalogoIntegracionTests extends SpacehubTestBase {
         org.junit.jupiter.api.Assertions.assertTrue(mensaje.isAtendido());
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/admin/mensajes").param("atendido","false"))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("consulta@example.com"))));
-        var libre = org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppContextSetup(webContext).apply(org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity()).build();
+        var libre = sinSesion();
         libre.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/admin/mensajes"))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl("/login"));
     }
@@ -162,9 +160,7 @@ class CatalogoIntegracionTests extends SpacehubTestBase {
         org.junit.jupiter.api.Assertions.assertEquals("Editada", categoria.getDescripcion());
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/admin/categorias/eliminar/" + id))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isMethodNotAllowed());
-        var servicio = new com.spacehub.model.Servicio(null, "Espacio dependiente", categoria, "Lima", "Direccion", "", 20, 5,
-                "Disponible", "", "", new java.util.ArrayList<>(), null);
-        entityManager.persist(servicio);
+        var servicio = crearEspacio("Espacio dependiente", categoria, 20, 5);
         entityManager.flush();
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/admin/categorias/eliminar/" + id))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash().attribute("error", "No se puede eliminar la categoría porque tiene espacios asociados."));
@@ -210,7 +206,7 @@ class CatalogoIntegracionTests extends SpacehubTestBase {
         entityManager.flush();
         entityManager.clear();
         var guardada = entityManager.find(com.spacehub.model.Reserva.class, reserva.getId());
-        org.junit.jupiter.api.Assertions.assertEquals(new java.math.BigDecimal("68.25"), guardada.getTotalDecimal());
+        org.junit.jupiter.api.Assertions.assertEquals(new java.math.BigDecimal("68.25"), guardada.getTotal());
         org.junit.jupiter.api.Assertions.assertEquals("Nuevo Cliente", guardada.getClienteNombre());
         org.junit.jupiter.api.Assertions.assertEquals(1, reservaService.obtenerTotalReservas());
         org.junit.jupiter.api.Assertions.assertEquals(1, reservaService.obtenerReservasPendientesCount());
@@ -238,8 +234,8 @@ class CatalogoIntegracionTests extends SpacehubTestBase {
         var categoriaB = new com.spacehub.model.Categoria(null, "Categoria B consulta", "bi-house", "");
         var vacia = new com.spacehub.model.Categoria(null, "Categoria sin espacios", "bi-house", "");
         entityManager.persist(categoriaA); entityManager.persist(categoriaB); entityManager.persist(vacia);
-        var a = new com.spacehub.model.Servicio(null, "Espacio A consulta", categoriaA, "Lima", "Direccion", "", 25, 5, "Disponible", "", "", new java.util.ArrayList<>(), null);
-        var b = new com.spacehub.model.Servicio(null, "Espacio B consulta", categoriaB, "Lima", "Direccion", "", 30, 5, "Disponible", "", "", new java.util.ArrayList<>(), null);
+        var a = crearEspacio("Espacio A consulta", categoriaA, 25, 5);
+        var b = crearEspacio("Espacio B consulta", categoriaB, 30, 5);
         entityManager.persist(a); entityManager.persist(b); entityManager.flush();
         var fecha = java.time.LocalDate.now(java.time.ZoneId.of("America/Lima")).plusDays(3);
         reservaService.crearReserva(a.getId(), adminPruebas, fecha, java.time.LocalTime.of(10,0), java.time.LocalTime.of(11,30));
@@ -279,7 +275,7 @@ class CatalogoIntegracionTests extends SpacehubTestBase {
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/servicios").param("categoria", categoriaA.getNombre()))
             .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
             .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.model().attribute("categoriaId", categoriaA.getId()));
-        var publico = org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppContextSetup(webContext).apply(org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity()).build();
+        var publico = sinSesion();
         publico.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/servicios").param("categoriaId", categoriaA.getId().toString()))
             .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk());
         publico.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/admin/reservas").param("categoriaId", categoriaA.getId().toString()))

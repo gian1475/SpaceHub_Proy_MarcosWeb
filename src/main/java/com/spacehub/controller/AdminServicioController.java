@@ -72,7 +72,7 @@ public class AdminServicioController {
         try {
             servicios.guardar(form);
         } catch (ConcurrencyFailureException ex) {
-            errores.reject("concurrencia", "El espacio cambió. Vuelve al listado y abre de nuevo el formulario.");
+            errores.reject("concurrencia", MensajesWeb.EDICION_DESACTUALIZADA);
             return formulario(model);
         } catch (IllegalArgumentException ex) {
             errores.reject("datos", ex.getMessage());

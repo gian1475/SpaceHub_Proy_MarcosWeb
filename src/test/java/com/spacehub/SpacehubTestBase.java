@@ -70,13 +70,18 @@ abstract class SpacehubTestBase {
     @org.springframework.beans.factory.annotation.Autowired
     protected jakarta.persistence.EntityManager entityManager;
 
+    protected com.spacehub.model.Servicio crearEspacio(String nombre, com.spacehub.model.Categoria categoria,
+            double precio, int capacidad) {
+        var espacio = new com.spacehub.model.Servicio(null, nombre, categoria, "Lima", "Direccion", "",
+                precio, capacidad, "Disponible", "", "", new java.util.ArrayList<>(), null);
+        entityManager.persist(espacio);
+        return espacio;
+    }
+
     protected com.spacehub.model.Servicio espacioParaRevision() {
         var categoria = new com.spacehub.model.Categoria(null, "Revision de reservas", "bi-house", "");
         entityManager.persist(categoria);
-        var espacio = new com.spacehub.model.Servicio(null, "Espacio de revision", categoria,
-                "Lima", "Direccion", "", 45.50, 10, "Disponible", "", "",
-                new java.util.ArrayList<>(), null);
-        entityManager.persist(espacio);
+        var espacio = crearEspacio("Espacio de revision", categoria, 45.50, 10);
         entityManager.flush();
         return espacio;
     }

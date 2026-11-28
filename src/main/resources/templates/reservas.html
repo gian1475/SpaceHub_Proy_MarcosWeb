@@ -56,7 +56,7 @@
               <td th:text="${r.servicio.nombre}">Rooftop Sunset Miraflores</td>
               <td th:text="${#temporals.format(r.fecha, 'dd/MM/yyyy')}">12/09/2026</td>
               <td th:text="${r.duracionTexto}">4 hrs</td>
-              <td><strong th:text="${'S/ ' + #numbers.formatDecimal(r.totalDecimal,1,'NONE',2,'POINT')}">S/ 760.00</strong></td>
+              <td><strong th:text="${'S/ ' + #numbers.formatDecimal(r.total,1,'NONE',2,'POINT')}">S/ 760.00</strong></td>
               <td>
                 <span class="badge"
                       th:classappend="${r.estado == 'Aprobada'} ? 'bg-success' : (${r.estado == 'Pendiente'} ? 'bg-warning text-dark' : 'bg-danger')"

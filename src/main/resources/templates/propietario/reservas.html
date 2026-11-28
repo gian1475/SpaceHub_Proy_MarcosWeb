@@ -7,7 +7,7 @@
 <p th:if="${#lists.isEmpty(reservas)}" class="my-3">Tus espacios todavía no tienen solicitudes.</p>
 <article th:each="r : ${reservas}" class="card p-3 my-3"><h2 class="h5" th:text="${r.servicio.nombre}"></h2>
 <p><span th:text="${r.clienteNombre}"></span> · <span th:text="${r.fecha}"></span> · <span th:text="${r.horaInicio}"></span> a <span th:text="${r.horaFin}"></span></p>
-<p><span th:text="${'S/ ' + #numbers.formatDecimal(r.totalDecimal,1,'NONE',2,'POINT')}"></span> · <strong th:text="${r.estado}"></strong></p>
+<p><span th:text="${'S/ ' + #numbers.formatDecimal(r.total,1,'NONE',2,'POINT')}"></span> · <strong th:text="${r.estado}"></strong></p>
 <form class="d-flex gap-2" method="post" th:action="@{/propietario/reservas/{id}/estado(id=${r.id})}"><input type="hidden" name="_csrf" th:value="${session.csrf}">
 <label th:for="${'estado-' + r.id}" class="visually-hidden">Estado de solicitud</label><select th:id="${'estado-' + r.id}" class="form-select w-auto" name="estado"><option th:each="e : ${ {'Pendiente','Aprobada','Rechazada'} }" th:value="${e}" th:text="${e}" th:selected="${e == r.estado}"></option></select><button class="btn btn-primary">Actualizar</button></form></article>
 <th:block th:replace="~{fragments/paginacion :: paginacion('/propietario/reservas')}"></th:block></main><script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script></body></html>

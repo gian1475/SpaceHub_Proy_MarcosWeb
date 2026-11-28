@@ -57,7 +57,7 @@ public class ReservaController {
             Reserva nueva = reservaService.crearReserva(solicitud.getServicioId(), (Long) session.getAttribute("usuarioId"),
                     solicitud.getFecha(), solicitud.getHoraInicio(), solicitud.getHoraFin());
             flash.addFlashAttribute("mensaje", String.format(Locale.US,
-                    "Solicitud #RES-%d registrada por S/ %.2f.", nueva.getId(), nueva.getTotalDecimal()));
+                    "Solicitud #RES-%d registrada por S/ %.2f.", nueva.getId(), nueva.getTotal()));
             return "redirect:/reservas";
         } catch (ConcurrencyFailureException ex) {
             flash.addFlashAttribute("error", MensajesWeb.CONCURRENCIA);

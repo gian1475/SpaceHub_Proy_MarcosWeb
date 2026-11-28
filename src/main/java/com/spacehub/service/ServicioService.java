@@ -101,7 +101,7 @@ public class ServicioService {
         f.setDistrito(s.getDistrito());
         f.setDireccion(s.getDireccion());
         f.setReferencia(s.getReferencia());
-        f.setPrecioPorHora(s.getPrecioPorHoraDecimal());
+        f.setPrecioPorHora(s.getPrecioPorHora());
         f.setCapacidad(s.getCapacidad());
         f.setEstado(s.getEstado());
         f.setDescripcionCorta(s.getDescripcionCorta());
@@ -180,7 +180,7 @@ public class ServicioService {
         s.setDistrito(f.getDistrito());
         s.setDireccion(f.getDireccion());
         s.setReferencia(f.getReferencia());
-        s.setPrecioPorHoraDecimal(f.getPrecioPorHora());
+        s.setPrecioPorHora(f.getPrecioPorHora());
         s.setCapacidad(f.getCapacidad());
         s.setEstado(f.getEstado());
         s.setDescripcionCorta(f.getDescripcionCorta());

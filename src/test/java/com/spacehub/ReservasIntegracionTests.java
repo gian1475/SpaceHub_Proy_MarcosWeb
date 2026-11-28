@@ -30,7 +30,7 @@ class ReservasIntegracionTests extends SpacehubTestBase {
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash().attributeExists("error"));
         org.junit.jupiter.api.Assertions.assertEquals(antes,reservaService.obtenerTotalReservas());
         var valida = reservaService.crearReserva(espacio.getId(),adminPruebas,fecha,java.time.LocalTime.of(10,0),java.time.LocalTime.of(11,30));
-        org.junit.jupiter.api.Assertions.assertEquals(new java.math.BigDecimal("68.25"),valida.getTotalDecimal());
+        org.junit.jupiter.api.Assertions.assertEquals(new java.math.BigDecimal("68.25"),valida.getTotal());
         var form = reservaService.formulario(valida.getId()); form.setHoraFin(java.time.LocalTime.of(11,30,1));
         org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> reservaService.editar(form));
         org.junit.jupiter.api.Assertions.assertEquals(java.time.LocalTime.of(11,30),valida.getHoraFin());
@@ -40,7 +40,7 @@ class ReservasIntegracionTests extends SpacehubTestBase {
     @org.springframework.transaction.annotation.Transactional
     void reservaRechazaImporteFueraDelDecimalDeMySQL() {
         var c=new com.spacehub.model.Categoria(null,"Importes","bi-house","");entityManager.persist(c);
-        var e=new com.spacehub.model.Servicio(null,"Tarifa maxima",c,"Lima","Direccion","",99999999.99,5,"Disponible","","",new java.util.ArrayList<>(),null);entityManager.persist(e);entityManager.flush();
+        var e=crearEspacio("Tarifa maxima", c, 99999999.99, 5);entityManager.flush();
         org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,()->reservaService.crearReserva(e.getId(),adminPruebas,
                 java.time.LocalDate.now(java.time.ZoneId.of("America/Lima")).plusDays(2),java.time.LocalTime.of(10,0),java.time.LocalTime.of(12,0)));
         org.junit.jupiter.api.Assertions.assertEquals(0,reservaService.obtenerTotalReservas());
@@ -50,10 +50,10 @@ class ReservasIntegracionTests extends SpacehubTestBase {
     @org.springframework.transaction.annotation.Transactional
     void crudReservasCrucesEstadosImportesYFechas() throws Exception {
         var categoria = new com.spacehub.model.Categoria(null,"Reservas CRUD","bi-house",""); entityManager.persist(categoria);
-        var espacio = new com.spacehub.model.Servicio(null,"Reserva CRUD",categoria,"Lima","Direccion","",45.50,5,"Disponible","","",new java.util.ArrayList<>(),null); entityManager.persist(espacio); entityManager.flush();
+        var espacio = crearEspacio("Reserva CRUD", categoria, 45.50, 5); entityManager.flush();
         var fecha=java.time.LocalDate.now(java.time.ZoneId.of("America/Lima")).plusDays(5);
         var r=reservaService.crearReserva(espacio.getId(),adminPruebas,fecha,java.time.LocalTime.of(10,0),java.time.LocalTime.of(11,30));
-        org.junit.jupiter.api.Assertions.assertEquals(new java.math.BigDecimal("68.25"),r.getTotalDecimal());
+        org.junit.jupiter.api.Assertions.assertEquals(new java.math.BigDecimal("68.25"),r.getTotal());
         org.junit.jupiter.api.Assertions.assertEquals("1 h 30 min",r.getDuracionTexto());
         org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,()->reservaService.crearReserva(espacio.getId(),adminPruebas,fecha,java.time.LocalTime.of(11,0),java.time.LocalTime.of(12,0)));
         var consecutiva=reservaService.crearReserva(espacio.getId(),adminPruebas,fecha,java.time.LocalTime.of(11,30),java.time.LocalTime.of(12,30));
@@ -62,15 +62,15 @@ class ReservasIntegracionTests extends SpacehubTestBase {
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/admin/reservas/estado/"+r.getId()).param("estado","Aprobada"))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash().attributeExists("mensaje"));
         org.junit.jupiter.api.Assertions.assertEquals("Aprobada",r.getEstado());
-        espacio.setPrecioPorHoraDecimal(new java.math.BigDecimal("50.00"));entityManager.flush();
+        espacio.setPrecioPorHora(new java.math.BigDecimal("50.00"));entityManager.flush();
         reservaService.cambiarEstado(r.getId(),"Rechazada");
-        org.junit.jupiter.api.Assertions.assertEquals(new java.math.BigDecimal("68.25"),r.getTotalDecimal());
+        org.junit.jupiter.api.Assertions.assertEquals(new java.math.BigDecimal("68.25"),r.getTotal());
         var reemplazo=reservaService.crearReserva(espacio.getId(),adminPruebas,fecha,java.time.LocalTime.of(10,0),java.time.LocalTime.of(11,30));
         org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,()->reservaService.cambiarEstado(r.getId(),"Aprobada"));
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/admin/reservas/guardar")
                 .param("id",r.getId().toString()).param("fecha",fecha.toString()).param("horaInicio","13:00").param("horaFin","14:30").param("estado","Pendiente"))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl("/admin/reservas"));
-        org.junit.jupiter.api.Assertions.assertEquals(new java.math.BigDecimal("75.00"),r.getTotalDecimal());
+        org.junit.jupiter.api.Assertions.assertEquals(new java.math.BigDecimal("75.00"),r.getTotal());
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/admin/reservas/guardar")
                 .param("id",r.getId().toString()).param("fecha",fecha.toString()).param("horaInicio","15:00").param("horaFin","14:00").param("estado","Inventado"))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.model().attributeHasFieldErrors("reservaForm","horarioValido","estado"));
@@ -88,7 +88,7 @@ class ReservasIntegracionTests extends SpacehubTestBase {
     void solicitudesSimultaneasNoDuplicanHorario() throws Exception {
         Long[] ids=transacciones.execute(status->{
             var c=new com.spacehub.model.Categoria(null,"Concurrencia","bi-house","");entityManager.persist(c);
-            var e=new com.spacehub.model.Servicio(null,"Simultaneas",c,"Lima","Direccion","",20,5,"Disponible","","",new java.util.ArrayList<>(),null);entityManager.persist(e);entityManager.flush();
+            var e=crearEspacio("Simultaneas", c, 20, 5);entityManager.flush();
             return new Long[]{c.getId(),e.getId()};
         });
         var ejecutor=java.util.concurrent.Executors.newFixedThreadPool(2);
@@ -159,8 +159,8 @@ class ReservasIntegracionTests extends SpacehubTestBase {
         }
         var rol = new com.spacehub.model.Rol(null, "CLIENTE_CRUD"); entityManager.persist(rol);
         var usuario = new com.spacehub.model.Usuario(null,"Cliente","Prueba","crud@example.com","999000000","demo12345",rol); entityManager.persist(usuario);
-        var reserva = new com.spacehub.model.Reserva(null,espacio,"","",java.time.LocalDate.now(java.time.ZoneId.of("America/Lima")).plusDays(30),java.time.LocalTime.of(10,0),java.time.LocalTime.of(11,0),40.25,"Pendiente");
-        reserva.setUsuario(usuario); entityManager.persist(reserva); entityManager.flush();
+        var reserva = new com.spacehub.model.Reserva(espacio,usuario,java.time.LocalDate.now(java.time.ZoneId.of("America/Lima")).plusDays(30),java.time.LocalTime.of(10,0),java.time.LocalTime.of(11,0),new java.math.BigDecimal("40.25"));
+        entityManager.persist(reserva); entityManager.flush();
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/admin/servicios/eliminar/"+id))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash().attributeExists("error"));
         org.junit.jupiter.api.Assertions.assertNotNull(entityManager.find(com.spacehub.model.Servicio.class,id));
@@ -195,10 +195,9 @@ class ReservasIntegracionTests extends SpacehubTestBase {
         imagen.setUrl("https://example.com/espacio.jpg");
         servicio.setImagenesPersistidas(java.util.List.of(imagen));
         entityManager.persist(servicio);
-        var reserva = new com.spacehub.model.Reserva(null, servicio, "", "",
+        var reserva = new com.spacehub.model.Reserva(servicio, usuario,
                 java.time.LocalDate.now(java.time.ZoneId.of("America/Lima")).plusDays(30), java.time.LocalTime.of(10, 0),
-                java.time.LocalTime.of(12, 0), 91.00, "Pendiente");
-        reserva.setUsuario(usuario);
+                java.time.LocalTime.of(12, 0), new java.math.BigDecimal("91.00"));
         entityManager.persist(reserva);
         entityManager.flush();
         entityManager.clear();
@@ -227,7 +226,7 @@ class ReservasIntegracionTests extends SpacehubTestBase {
         org.junit.jupiter.api.Assertions.assertEquals(0, reservaService.obtenerTotalReservas());
         var reserva = reservaService.crearReserva(espacio.getId(), adminPruebas, fecha,
                 java.time.LocalTime.of(10, 0), java.time.LocalTime.of(11, 0));
-        org.junit.jupiter.api.Assertions.assertEquals(new java.math.BigDecimal("45.50"), reserva.getTotalDecimal());
+        org.junit.jupiter.api.Assertions.assertEquals(new java.math.BigDecimal("45.50"), reserva.getTotal());
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/admin/reservas/guardar")
                 .param("id", reserva.getId().toString()).param("fecha", fecha.toString())
                 .param("horaInicio", "10:00").param("horaFin", "10:30").param("estado", "Pendiente"))

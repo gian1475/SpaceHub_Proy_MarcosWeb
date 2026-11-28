@@ -14,10 +14,6 @@ public class Reserva {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "servicio_id", nullable = false)
     private Servicio servicio;
-    @Transient
-    private String clienteNombre;
-    @Transient
-    private String clienteCorreo;
     @Column(nullable = false)
     private LocalDate fecha;
     @Column(name = "hora_inicio", nullable = false)
@@ -37,17 +33,15 @@ public class Reserva {
     public Reserva() {
     }
 
-    public Reserva(Long id, Servicio servicio, String clienteNombre, String clienteCorreo, LocalDate fecha,
-                   LocalTime horaInicio, LocalTime horaFin, double total, String estado) {
-        this.id = id;
-        this.servicio = servicio;
-        this.clienteNombre = clienteNombre;
-        this.clienteCorreo = clienteCorreo;
+    public Reserva(Servicio servicio, Usuario usuario, LocalDate fecha,
+            LocalTime horaInicio, LocalTime horaFin, java.math.BigDecimal total) {
+        this.servicio = java.util.Objects.requireNonNull(servicio);
+        this.usuario = java.util.Objects.requireNonNull(usuario);
         this.fecha = fecha;
         this.horaInicio = horaInicio;
         this.horaFin = horaFin;
-        this.total = java.math.BigDecimal.valueOf(total);
-        this.estado = EstadoReserva.desde(estado).texto();
+        this.total = total;
+        this.estado = EstadoReserva.PENDIENTE.texto();
     }
 
     public String getDuracionTexto() {
@@ -71,11 +65,11 @@ public class Reserva {
     }
 
     public String getClienteNombre() {
-        return usuario != null ? usuario.getNombres() + " " + usuario.getApellidos() : clienteNombre;
+        return usuario.getNombres() + " " + usuario.getApellidos();
     }
 
     public String getClienteCorreo() {
-        return usuario != null ? usuario.getCorreo() : clienteCorreo;
+        return usuario.getCorreo();
     }
 
     public LocalDate getFecha() {
@@ -102,8 +96,7 @@ public class Reserva {
         this.horaFin = horaFin;
     }
 
-    public java.math.BigDecimal getTotalDecimal() { return total; }
-    public void setTotalDecimal(java.math.BigDecimal total) { this.total = total; }
+    public void setTotal(java.math.BigDecimal total) { this.total = total; }
 
     public java.math.BigDecimal getTotal() {
         return total == null ? java.math.BigDecimal.ZERO : total;

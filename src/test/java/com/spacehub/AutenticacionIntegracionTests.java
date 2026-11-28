@@ -158,7 +158,7 @@ class AutenticacionIntegracionTests extends SpacehubTestBase {
     @Test
     @org.springframework.transaction.annotation.Transactional
     void sesionesPermisosCsrfMigracionEHistorial() throws Exception {
-        var libre = org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppContextSetup(webContext).apply(org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity()).build();
+        var libre = sinSesion();
         libre.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/administracion"))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl("/login"));
         libre.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/reservas"))
@@ -212,7 +212,7 @@ class AutenticacionIntegracionTests extends SpacehubTestBase {
     @Test
     @org.springframework.transaction.annotation.Transactional
     void registroValidaYGuardaHashSinPermitirRolAdmin() throws Exception {
-        var libre = org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppContextSetup(webContext).apply(org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity()).build();
+        var libre = sinSesion();
         entityManager.persist(new com.spacehub.model.Rol(null,"CLIENTE")); entityManager.flush();
         var sesion = (org.springframework.mock.web.MockHttpSession) libre.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/registro"))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk()).andReturn().getRequest().getSession();

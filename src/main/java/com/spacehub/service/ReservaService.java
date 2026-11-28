@@ -83,10 +83,6 @@ public class ReservaService {
         return reservaRepository.findTop20ByOrderByIdDesc();
     }
 
-    public List<Reserva> listarDePropietario(Long id) {
-        return reservaRepository.findByServicioPropietarioIdOrderByIdDesc(id);
-    }
-
     public List<Reserva> listarPorUsuario(Long usuarioId) {
         return reservaRepository.findByUsuarioIdOrderByIdDesc(usuarioId);
     }
@@ -122,10 +118,8 @@ public class ReservaService {
         Usuario usuario = usuarioRepository.findById(usuarioId)
                 .orElseThrow(() -> new IllegalArgumentException("La cuenta ya no existe. Inicia sesión nuevamente."));
 
-        Reserva reserva = new Reserva(null, servicio, usuario.getNombres(), usuario.getCorreo(),
-                fecha, horaInicio, horaFin, 0, "Pendiente");
-        reserva.setTotalDecimal(calcularTotal(servicio.getPrecioPorHoraDecimal(), horaInicio, horaFin));
-        reserva.setUsuario(usuario);
+        Reserva reserva = new Reserva(servicio, usuario, fecha, horaInicio, horaFin,
+                calcularTotal(servicio.getPrecioPorHora(), horaInicio, horaFin));
         return reservaRepository.saveAndFlush(reserva);
     }
 
@@ -146,7 +140,7 @@ public class ReservaService {
             validarCruce(reserva.getServicio().getId(), form.getFecha(), form.getHoraInicio(), form.getHoraFin(), reserva.getId());
         }
         if (cambioHorario) {
-            reserva.setTotalDecimal(calcularTotal(reserva.getServicio().getPrecioPorHoraDecimal(),
+            reserva.setTotal(calcularTotal(reserva.getServicio().getPrecioPorHora(),
                     form.getHoraInicio(), form.getHoraFin()));
         }
         reserva.setFecha(form.getFecha());
