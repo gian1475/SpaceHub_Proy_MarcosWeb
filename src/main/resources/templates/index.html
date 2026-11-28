@@ -78,7 +78,7 @@
               Descripción corta del espacio.
             </p>
             <p class="fw-bold fs-5 mt-auto mb-3">
-              S/. <span th:text="${#numbers.formatDecimal(s.precioPorHora,1,'NONE',2,'POINT')}">45.00</span> <span class="small fw-normal text-muted">/ hora</span>
+              S/. <span th:text="${#numbers.formatDecimal(s.precioPorHoraDecimal,1,'NONE',2,'POINT')}">45.00</span> <span class="small fw-normal text-muted">/ hora</span>
             </p>
             <a th:href="@{/servicios/{id}(id=${s.id})}" class="btn btn-primary w-100">Ver detalle</a>
           </div>

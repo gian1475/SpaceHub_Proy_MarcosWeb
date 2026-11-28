@@ -87,7 +87,7 @@
         <div class="card p-4 sticky-top" style="top: 90px;">
           <span class="text-muted small">Precio por hora</span>
           <h2 class="display-6 fw-bold mb-3" id="precioServicio" th:data-precio="${servicio.precioPorHora}">
-            S/. <span th:text="${#numbers.formatDecimal(servicio.precioPorHora,1,'NONE',2,'POINT')}">45.00</span>
+            S/. <span th:text="${#numbers.formatDecimal(servicio.precioPorHoraDecimal,1,'NONE',2,'POINT')}">45.00</span>
           </h2>
 
           <ul class="list-unstyled small border-top border-bottom py-3 mb-4">
@@ -132,7 +132,7 @@
           <input type="hidden" name="servicioId" th:value="${servicio.id}">
           <div class="mb-3">
             <label class="form-label small fw-bold">Local seleccionado</label>
-            <input type="text" class="form-control" th:value="${servicio.nombre + ' - S/ ' + #numbers.formatDecimal(servicio.precioPorHora,1,'NONE',2,'POINT') + '/hr'}" readonly>
+            <input type="text" class="form-control" th:value="${servicio.nombre + ' - S/ ' + #numbers.formatDecimal(servicio.precioPorHoraDecimal,1,'NONE',2,'POINT') + '/hr'}" readonly>
           </div>
           <div class="mb-3">
             <label class="form-label small fw-bold">Fecha</label>

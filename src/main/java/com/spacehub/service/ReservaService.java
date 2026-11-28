@@ -1,8 +1,13 @@
 package com.spacehub.service;
 
+import com.spacehub.model.EstadoEspacio;
+import com.spacehub.model.EstadoReserva;
+import com.spacehub.dto.ReservaDTO;
+import org.springframework.data.domain.Page;
 import com.spacehub.dto.ReservaListadoDTO;
 import com.spacehub.form.ReservaForm;
 import com.spacehub.model.Reserva;
+import com.spacehub.model.HorarioReserva;
 import com.spacehub.model.Servicio;
 import com.spacehub.model.Usuario;
 import com.spacehub.repository.ReservaRepository;
@@ -19,20 +24,16 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
-import java.util.Set;
-import org.springframework.data.domain.Sort;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @Transactional(readOnly = true)
 public class ReservaService {
     public static final ZoneId ZONA_LIMA = ZoneId.of("America/Lima");
-    private static final Set<String> ESTADOS = Set.of("Pendiente", "Aprobada", "Rechazada");
-    private static final String RECHAZADA = "Rechazada";
-    private static final String DISPONIBLE = "Disponible";
+
+    private static final String RECHAZADA = EstadoReserva.RECHAZADA.texto();
+    private static final String DISPONIBLE = EstadoEspacio.DISPONIBLE.texto();
     /** Máximo que admite la columna DECIMAL(10,2) de MySQL. */
     private static final BigDecimal TOTAL_MAXIMO = new BigDecimal("99999999.99");
     private static final BigDecimal SEGUNDOS_POR_HORA = BigDecimal.valueOf(3600);
@@ -50,14 +51,36 @@ public class ReservaService {
         this.usuarioRepository = usuarioRepository;
     }
 
+    public List<ReservaDTO> reservasApi(Long usuarioId) {
+        return listarPorUsuario(usuarioId).stream().map(ReservaDTO::desde).toList();
+    }
+
+    @Transactional
+    public ReservaDTO crearReservaApi(Long servicioId, Long usuarioId, LocalDate fecha,
+            LocalTime inicio, LocalTime fin) {
+        return ReservaDTO.desde(crearReserva(servicioId, usuarioId, fecha, inicio, fin));
+    }
+
     // ---------- Consultas ----------
+
+    public Page<ReservaListadoDTO> consultarListado(Long categoriaId, Long espacioId, int pagina) {
+        return reservaRepository.consultarListado(categoriaId, espacioId, Paginacion.de(pagina));
+    }
 
     public List<ReservaListadoDTO> consultarListado(Long categoriaId, Long espacioId) {
         return reservaRepository.consultarListado(categoriaId, espacioId);
     }
 
-    public List<Reserva> listarTodas() {
-        return reservaRepository.findAll(Sort.by(Sort.Direction.DESC, "id"));
+    public Page<Reserva> listarDePropietario(Long id, int pagina) {
+        return reservaRepository.findByServicioPropietarioIdOrderByIdDesc(id, Paginacion.de(pagina));
+    }
+
+    public Page<Reserva> listarPorUsuario(Long id, int pagina) {
+        return reservaRepository.findByUsuarioIdOrderByIdDesc(id, Paginacion.de(pagina));
+    }
+
+    public List<Reserva> listarRecientes() {
+        return reservaRepository.findTop20ByOrderByIdDesc();
     }
 
     public List<Reserva> listarDePropietario(Long id) {
@@ -70,7 +93,7 @@ public class ReservaService {
 
     public Reserva buscar(Long id) {
         return reservaRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "La reserva no existe."));
+                .orElseThrow(() -> new ErrorAplicacion(ErrorAplicacion.Tipo.NO_ENCONTRADO, "La reserva no existe."));
     }
 
     public ReservaForm formulario(Long id) {
@@ -135,7 +158,10 @@ public class ReservaService {
 
     @Transactional
     public void cambiarEstado(Long id, String estado) {
-        Reserva reserva = bloquearReserva(id);
+        aplicarEstado(bloquearReserva(id), estado);
+    }
+
+    private void aplicarEstado(Reserva reserva, String estado) {
         validarEstado(estado);
         validarActivacion(reserva, estado, reserva.getFecha(), reserva.getHoraInicio(), reserva.getHoraFin());
         if (!RECHAZADA.equals(estado)) {
@@ -149,11 +175,12 @@ public class ReservaService {
     /** El propietario solo puede aprobar o rechazar solicitudes de sus propios espacios. */
     @Transactional
     public void cambiarEstadoPropio(Long id, String estado, Long propietarioId) {
-        Usuario propietario = bloquearReserva(id).getServicio().getPropietario();
+        Reserva reserva = bloquearReserva(id);
+        Usuario propietario = reserva.getServicio().getPropietario();
         if (propietario == null || !propietario.getId().equals(propietarioId)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+            throw new ErrorAplicacion(ErrorAplicacion.Tipo.SIN_PERMISO);
         }
-        cambiarEstado(id, estado);
+        aplicarEstado(reserva, estado);
     }
 
     @Transactional
@@ -177,9 +204,9 @@ public class ReservaService {
     }
 
     /** Suma las solicitudes vigentes (no rechazadas); no representa pagos recibidos. */
-    public double calcularIngresosTotales() {
+    public BigDecimal calcularIngresosTotales() {
         BigDecimal suma = reservaRepository.sumarTotalExcepto(RECHAZADA);
-        return suma == null ? 0 : suma.doubleValue();
+        return suma == null ? BigDecimal.ZERO : suma;
     }
 
     // ---------- Reglas de negocio ----------
@@ -191,7 +218,7 @@ public class ReservaService {
         try {
             entityManager.refresh(reserva);
         } catch (EntityNotFoundException ex) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "La reserva ya no existe.");
+            throw new ErrorAplicacion(ErrorAplicacion.Tipo.NO_ENCONTRADO, "La reserva ya no existe.");
         }
         return reserva;
     }
@@ -210,13 +237,13 @@ public class ReservaService {
         if (fecha == null || inicio == null || fin == null || !fin.isAfter(inicio)) {
             throw new IllegalArgumentException("Seleccione una fecha y una hora final posterior a la inicial.");
         }
-        if (fecha.getYear() < 1000 || fecha.getYear() > 9999) {
+        if (!HorarioReserva.fechaCompatible(fecha)) {
             throw new IllegalArgumentException("La fecha debe estar entre los años 1000 y 9999.");
         }
-        if (tieneSegundos(inicio) || tieneSegundos(fin)) {
+        if (!HorarioReserva.precisionValida(inicio) || !HorarioReserva.precisionValida(fin)) {
             throw new IllegalArgumentException("Seleccione horas y minutos, sin segundos ni fracciones.");
         }
-        if (Duration.between(inicio, fin).compareTo(Duration.ofHours(1)) < 0) {
+        if (!HorarioReserva.duracionValida(inicio, fin)) {
             throw new IllegalArgumentException("La reserva debe durar al menos una hora.");
         }
         if (exigirFuturo && !fecha.atTime(inicio).isAfter(LocalDateTime.now(ZONA_LIMA))) {
@@ -224,14 +251,8 @@ public class ReservaService {
         }
     }
 
-    private static boolean tieneSegundos(LocalTime hora) {
-        return hora.getSecond() != 0 || hora.getNano() != 0;
-    }
-
     private static void validarEstado(String estado) {
-        if (!ESTADOS.contains(estado)) {
-            throw new IllegalArgumentException("Estado no válido.");
-        }
+        EstadoReserva.desde(estado);
     }
 
     /** Solo las reservas Pendiente y Aprobada ocupan el horario del espacio. */

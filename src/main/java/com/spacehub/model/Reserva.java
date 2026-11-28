@@ -47,12 +47,11 @@ public class Reserva {
         this.horaInicio = horaInicio;
         this.horaFin = horaFin;
         this.total = java.math.BigDecimal.valueOf(total);
-        this.estado = estado;
+        this.estado = EstadoReserva.desde(estado).texto();
     }
 
     public String getDuracionTexto() {
-        long minutos = horaInicio == null || horaFin == null ? 0 : java.time.Duration.between(horaInicio, horaFin).toMinutes();
-        return (minutos / 60) + " h" + (minutos % 60 == 0 ? "" : " " + (minutos % 60) + " min");
+        return com.spacehub.model.HorarioReserva.duracionTexto(horaInicio, horaFin);
     }
 
     public Long getId() {
@@ -106,12 +105,8 @@ public class Reserva {
     public java.math.BigDecimal getTotalDecimal() { return total; }
     public void setTotalDecimal(java.math.BigDecimal total) { this.total = total; }
 
-    public double getTotal() {
-        return total == null ? 0 : total.doubleValue();
-    }
-
-    public void setTotal(double total) {
-        this.total = java.math.BigDecimal.valueOf(total);
+    public java.math.BigDecimal getTotal() {
+        return total == null ? java.math.BigDecimal.ZERO : total;
     }
 
     public String getEstado() {
@@ -119,6 +114,6 @@ public class Reserva {
     }
 
     public void setEstado(String estado) {
-        this.estado = estado;
+        this.estado = EstadoReserva.desde(estado).texto();
     }
 }

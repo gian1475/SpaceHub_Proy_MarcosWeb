@@ -1,5 +1,6 @@
 package com.spacehub.controller;
 
+import org.springframework.dao.ConcurrencyFailureException;
 import com.spacehub.form.ServicioForm;
 import com.spacehub.service.ServicioService;
 import jakarta.validation.Valid;
@@ -39,12 +40,14 @@ public class AdminServicioController {
 
     @InitBinder("servicioForm")
     public void binder(WebDataBinder binder) {
-        ServicioForm.configurarBinder(binder);
+        FormulariosWeb.configurarServicio(binder);
     }
 
     @GetMapping
-    public String listar(Model model) {
-        model.addAttribute("servicios", servicios.listarTodos());
+    public String listar(@org.springframework.web.bind.annotation.RequestParam(defaultValue = "0") int pagina, Model model) {
+        var resultado = servicios.listarPagina(pagina);
+        model.addAttribute("pagina", resultado);
+        model.addAttribute("servicios", resultado.getContent());
         return "espacios-gestion";
     }
 
@@ -68,6 +71,9 @@ public class AdminServicioController {
         }
         try {
             servicios.guardar(form);
+        } catch (ConcurrencyFailureException ex) {
+            errores.reject("concurrencia", "El espacio cambió. Vuelve al listado y abre de nuevo el formulario.");
+            return formulario(model);
         } catch (IllegalArgumentException ex) {
             errores.reject("datos", ex.getMessage());
             return formulario(model);

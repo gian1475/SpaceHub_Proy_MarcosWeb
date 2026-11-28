@@ -12,9 +12,12 @@ public class MensajeContacto {
     @Column(nullable = false) private LocalDateTime fecha;
     @Column(nullable = false) private boolean atendido;
     protected MensajeContacto() {}
-    public MensajeContacto(com.spacehub.form.ContactoForm form) {
-        nombre = form.getNombre(); correo = form.getCorreo(); motivo = form.getMotivo(); mensaje = form.getMensaje();
-        fecha = LocalDateTime.now(java.time.ZoneId.of("America/Lima"));
+    public MensajeContacto(String nombre, String correo, String motivo, String mensaje, LocalDateTime fecha) {
+        this.nombre = nombre;
+        this.correo = correo;
+        this.motivo = motivo;
+        this.mensaje = mensaje;
+        this.fecha = fecha;
     }
     public Long getId() { return id; }
     public String getNombre() { return nombre; }
