@@ -1,8 +1,18 @@
 /* La misma paleta acompaña al usuario en todas las páginas. */
 body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
     font-family: Arial, sans-serif;
     background-color: #F2ECE2;
     color: #2B2118;
+}
+
+body > main,
+body > section {
+    flex-shrink: 0;
 }
 
 /* Resaltamos la opción del menú de la página actual. */
@@ -69,7 +79,8 @@ section {
 
 /* El pie mantiene los colores de la barra de navegación. */
 footer {
-    margin-top: 30px;
+    margin-top: auto;
+    flex-shrink: 0;
     background-color: #EFD1AA !important;
 }
 
