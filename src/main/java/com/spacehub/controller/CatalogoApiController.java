@@ -12,9 +12,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Consulta autenticada con JWT: nunca serializa entidades ni datos de usuarios. */
 @RestController
-@RequestMapping({ "/api/v1", "/api" })
+@RequestMapping({"/api/v1", "/api"})
 public class CatalogoApiController {
-
     private final ServicioService servicios;
 
     public CatalogoApiController(ServicioService servicios) {
@@ -26,12 +25,9 @@ public class CatalogoApiController {
         return servicios.categoriasApi();
     }
 
-    @GetMapping({ "/espacios", "/servicios" })
-    public com.spacehub.dto.PaginaDTO<EspacioDTO> espacios(
-        @RequestParam(required = false) Long categoriaId,
-        @RequestParam(defaultValue = "0") int pagina,
-        @RequestParam(defaultValue = "20") int tamano
-    ) {
+    @GetMapping({"/espacios", "/servicios"})
+    public com.spacehub.dto.PaginaDTO<EspacioDTO> espacios(@RequestParam(required = false) Long categoriaId,
+            @RequestParam(defaultValue = "0") int pagina, @RequestParam(defaultValue = "20") int tamano) {
         return servicios.espaciosApi(categoriaId, pagina, tamano);
     }
 

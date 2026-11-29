@@ -1,7 +1,9 @@
 package com.spacehub.service;
 
-import com.spacehub.dto.CategoriaDTO;
+import org.springframework.dao.OptimisticLockingFailureException;
 import com.spacehub.dto.EspacioDTO;
+import com.spacehub.dto.CategoriaDTO;
+import org.springframework.data.domain.Page;
 import com.spacehub.form.ServicioForm;
 import com.spacehub.model.Categoria;
 import com.spacehub.model.Servicio;
@@ -13,8 +15,6 @@ import com.spacehub.repository.ReservaRepository;
 import com.spacehub.repository.ServicioRepository;
 import java.util.List;
 import java.util.stream.Collectors;
-import org.springframework.dao.OptimisticLockingFailureException;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,43 +22,29 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional(readOnly = true)
 public class ServicioService {
-
     private static final String ICONO_POR_DEFECTO = "bi-check";
 
     private final ServicioRepository servicioRepository;
     private final CategoriaRepository categoriaRepository;
     private final ReservaRepository reservas;
 
-    public ServicioService(
-        ServicioRepository servicioRepository,
-        CategoriaRepository categoriaRepository,
-        ReservaRepository reservas
-    ) {
+    public ServicioService(ServicioRepository servicioRepository, CategoriaRepository categoriaRepository,
+            ReservaRepository reservas) {
         this.servicioRepository = servicioRepository;
         this.categoriaRepository = categoriaRepository;
         this.reservas = reservas;
     }
 
     public List<CategoriaDTO> categoriasApi() {
-        return listarCategorias()
-            .stream()
-            .map(c -> new CategoriaDTO(c.getId(), c.getNombre(), c.getDescripcion()))
-            .toList();
+        return listarCategorias().stream().map(c -> new CategoriaDTO(c.getId(), c.getNombre(), c.getDescripcion())).toList();
     }
 
-    public com.spacehub.dto.PaginaDTO<EspacioDTO> espaciosApi(
-        Long categoriaId,
-        int pagina,
-        int tamano
-    ) {
+    public com.spacehub.dto.PaginaDTO<EspacioDTO> espaciosApi(Long categoriaId, int pagina, int tamano) {
         if (categoriaId != null && !categoriaExiste(categoriaId)) {
             throw new IllegalArgumentException("La categoria no existe.");
         }
-        return com.spacehub.dto.PaginaDTO.desde(
-            servicioRepository
-                .consultarCatalogo(categoriaId, null, "", Paginacion.de(pagina, tamano))
-                .map(EspacioDTO::desde)
-        );
+        return com.spacehub.dto.PaginaDTO.desde(servicioRepository.consultarCatalogo(categoriaId, null, "",
+                Paginacion.de(pagina, tamano)).map(EspacioDTO::desde));
     }
 
     public EspacioDTO espacioApi(Long id) {
@@ -100,11 +86,8 @@ public class ServicioService {
     }
 
     public Servicio buscarObligatorio(Long id) {
-        return servicioRepository
-            .findById(id)
-            .orElseThrow(() ->
-                new ErrorAplicacion(ErrorAplicacion.Tipo.NO_ENCONTRADO, "El espacio no existe.")
-            );
+        return servicioRepository.findById(id)
+                .orElseThrow(() -> new ErrorAplicacion(ErrorAplicacion.Tipo.NO_ENCONTRADO, "El espacio no existe."));
     }
 
     /** Copia el espacio al formulario: imágenes y comodidades van una por línea. */
@@ -124,18 +107,9 @@ public class ServicioService {
         f.setDescripcionCorta(s.getDescripcionCorta());
         f.setDescripcion(s.getDescripcion());
         f.setImagenes(String.join("\n", s.getImagenes()));
-        f.setComodidades(
-            s
-                .getServicios()
-                .stream()
-                .map(
-                    c ->
-                        (c.getIcono() == null ? ICONO_POR_DEFECTO : c.getIcono()) +
-                        "|" +
-                        c.getTexto()
-                )
-                .collect(Collectors.joining("\n"))
-        );
+        f.setComodidades(s.getServicios().stream()
+                .map(c -> (c.getIcono() == null ? ICONO_POR_DEFECTO : c.getIcono()) + "|" + c.getTexto())
+                .collect(Collectors.joining("\n")));
         return f;
     }
 
@@ -166,9 +140,7 @@ public class ServicioService {
     public void eliminar(Long id) {
         Servicio servicio = buscarObligatorio(id);
         if (reservas.existsByServicioId(id)) {
-            throw new IllegalArgumentException(
-                "No se puede eliminar el espacio porque tiene reservas asociadas."
-            );
+            throw new IllegalArgumentException("No se puede eliminar el espacio porque tiene reservas asociadas.");
         }
         servicioRepository.delete(servicio);
         servicioRepository.flush();
@@ -186,17 +158,12 @@ public class ServicioService {
         if (!form.isImagenesValidas() || !form.isComodidadesValidas()) {
             throw new IllegalArgumentException("Revise las imágenes y comodidades.");
         }
-        Categoria categoria = categoriaRepository
-            .findById(form.getCategoriaId())
-            .orElseThrow(() -> new IllegalArgumentException("Seleccione una categoría existente."));
+        Categoria categoria = categoriaRepository.findById(form.getCategoriaId())
+                .orElseThrow(() -> new IllegalArgumentException("Seleccione una categoría existente."));
         Servicio servicio = form.getId() == null ? new Servicio() : buscarObligatorio(form.getId());
-        if (
-            form.getId() != null &&
-            (form.getVersion() == null || form.getVersion() != servicio.getVersion())
-        ) {
+        if (form.getId() != null && (form.getVersion() == null || form.getVersion() != servicio.getVersion())) {
             throw new OptimisticLockingFailureException(
-                "El espacio cambió desde que abriste el formulario. Vuelve a abrirlo antes de guardar."
-            );
+                    "El espacio cambió desde que abriste el formulario. Vuelve a abrirlo antes de guardar.");
         }
         if (form.getId() == null && propietario != null) {
             servicio.setPropietario(propietario);
@@ -223,30 +190,21 @@ public class ServicioService {
     }
 
     private static List<ServicioImagen> crearImagenes(String texto) {
-        return ServicioForm.lineas(texto)
-            .stream()
-            .map(url -> {
-                ServicioImagen imagen = new ServicioImagen();
-                imagen.setUrl(url);
-                return imagen;
-            })
-            .toList();
+        return ServicioForm.lineas(texto).stream().map(url -> {
+            ServicioImagen imagen = new ServicioImagen();
+            imagen.setUrl(url);
+            return imagen;
+        }).toList();
     }
 
     /** Cada línea tiene el formato icono|texto, por ejemplo bi-wifi|WiFi. */
     private static void reemplazarComodidades(Servicio servicio, String texto) {
-        List<String> nuevas = ServicioForm.lineas(texto)
-            .stream()
-            .map(linea -> {
-                String[] partes = linea.split("\\|", -1);
-                return partes[0].trim() + "|" + partes[1].trim();
-            })
-            .toList();
-        List<String> actuales = servicio
-            .getServicios()
-            .stream()
-            .map(c -> c.getIcono() + "|" + c.getTexto())
-            .toList();
+        List<String> nuevas = ServicioForm.lineas(texto).stream().map(linea -> {
+            String[] partes = linea.split("\\|", -1);
+            return partes[0].trim() + "|" + partes[1].trim();
+        }).toList();
+        List<String> actuales = servicio.getServicios().stream()
+                .map(c -> c.getIcono() + "|" + c.getTexto()).toList();
         if (actuales.equals(nuevas)) return;
         servicio.getServicios().clear();
         for (String linea : nuevas) {

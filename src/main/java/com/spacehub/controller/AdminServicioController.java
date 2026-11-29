@@ -1,9 +1,9 @@
 package com.spacehub.controller;
 
+import org.springframework.dao.ConcurrencyFailureException;
 import com.spacehub.form.ServicioForm;
 import com.spacehub.service.ServicioService;
 import jakarta.validation.Valid;
-import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
@@ -22,7 +22,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @PreAuthorize("hasRole('ADMIN')")
 @RequestMapping("/admin/servicios")
 public class AdminServicioController {
-
     private static final String LISTADO = "redirect:/admin/servicios";
     private final ServicioService servicios;
 
@@ -45,10 +44,7 @@ public class AdminServicioController {
     }
 
     @GetMapping
-    public String listar(
-        @org.springframework.web.bind.annotation.RequestParam(defaultValue = "0") int pagina,
-        Model model
-    ) {
+    public String listar(@org.springframework.web.bind.annotation.RequestParam(defaultValue = "0") int pagina, Model model) {
         var resultado = servicios.listarPagina(pagina);
         model.addAttribute("pagina", resultado);
         model.addAttribute("servicios", resultado.getContent());
@@ -68,12 +64,8 @@ public class AdminServicioController {
     }
 
     @PostMapping("/guardar")
-    public String guardar(
-        @Valid @ModelAttribute("servicioForm") ServicioForm form,
-        BindingResult errores,
-        Model model,
-        RedirectAttributes flash
-    ) {
+    public String guardar(@Valid @ModelAttribute("servicioForm") ServicioForm form, BindingResult errores,
+            Model model, RedirectAttributes flash) {
         if (errores.hasErrors()) {
             return formulario(model);
         }
@@ -86,10 +78,7 @@ public class AdminServicioController {
             errores.reject("datos", ex.getMessage());
             return formulario(model);
         } catch (DataIntegrityViolationException ex) {
-            errores.reject(
-                "integridad",
-                "Los datos relacionados cambiaron. Revise la categoría y vuelva a guardar."
-            );
+            errores.reject("integridad", "Los datos relacionados cambiaron. Revise la categoría y vuelva a guardar.");
             return formulario(model);
         }
         flash.addFlashAttribute("mensaje", "Espacio guardado correctamente.");
@@ -104,10 +93,7 @@ public class AdminServicioController {
         } catch (IllegalArgumentException ex) {
             flash.addFlashAttribute("error", ex.getMessage());
         } catch (DataIntegrityViolationException ex) {
-            flash.addFlashAttribute(
-                "error",
-                "No se puede eliminar el espacio porque tiene reservas asociadas."
-            );
+            flash.addFlashAttribute("error", "No se puede eliminar el espacio porque tiene reservas asociadas.");
         }
         return LISTADO;
     }

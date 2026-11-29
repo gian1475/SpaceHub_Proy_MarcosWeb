@@ -13,7 +13,6 @@ import org.springframework.security.web.csrf.DefaultCsrfToken;
  * Las plantillas lo leen con ${session.csrf} y CsrfFilter lo exige en cada POST.
  */
 public class CsrfEnSesion implements CsrfTokenRepository {
-
     static final String ATRIBUTO = "csrf";
     private static final String CABECERA = "X-CSRF-TOKEN";
     private static final String PARAMETRO = "_csrf";
@@ -32,11 +31,7 @@ public class CsrfEnSesion implements CsrfTokenRepository {
     }
 
     @Override
-    public void saveToken(
-        CsrfToken token,
-        HttpServletRequest request,
-        HttpServletResponse response
-    ) {
+    public void saveToken(CsrfToken token, HttpServletRequest request, HttpServletResponse response) {
         if (token != null) {
             request.getSession().setAttribute(ATRIBUTO, token.getToken());
         } else if (request.getSession(false) != null) {

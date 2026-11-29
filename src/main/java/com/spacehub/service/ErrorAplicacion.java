@@ -2,13 +2,7 @@ package com.spacehub.service;
 
 /** Errores de los casos de uso, independientes del transporte HTTP. */
 public class ErrorAplicacion extends RuntimeException {
-
-    public enum Tipo {
-        DATOS_INVALIDOS,
-        NO_ENCONTRADO,
-        SIN_PERMISO,
-    }
-
+    public enum Tipo { DATOS_INVALIDOS, NO_ENCONTRADO, SIN_PERMISO }
     private final Tipo tipo;
 
     public ErrorAplicacion(Tipo tipo) {
@@ -20,7 +14,5 @@ public class ErrorAplicacion extends RuntimeException {
         this.tipo = tipo;
     }
 
-    public Tipo getTipo() {
-        return tipo;
-    }
+    public Tipo getTipo() { return tipo; }
 }

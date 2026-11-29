@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface RolRepository extends JpaRepository<Rol, Long> {
+
     /** Bloqueo de fila usado para serializar los cambios de roles del administrador. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from Rol r where r.nombre = :nombre")

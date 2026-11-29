@@ -15,7 +15,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @PreAuthorize("hasRole('ADMIN')")
 @RequestMapping("/admin/mensajes")
 public class AdminContactoController {
-
     private final ContactoService mensajes;
 
     public AdminContactoController(ContactoService mensajes) {
@@ -23,22 +22,15 @@ public class AdminContactoController {
     }
 
     @GetMapping
-    public String listar(
-        @RequestParam(required = false) Boolean atendido,
-        @RequestParam(defaultValue = "0") int pagina,
-        Model model
-    ) {
+    public String listar(@RequestParam(required = false) Boolean atendido,
+            @RequestParam(defaultValue = "0") int pagina, Model model) {
         model.addAttribute("pagina", mensajes.listar(atendido, pagina));
         model.addAttribute("atendido", atendido);
         return "admin/mensajes";
     }
 
     @PostMapping("/{id}/estado")
-    public String estado(
-        @PathVariable Long id,
-        @RequestParam boolean atendido,
-        RedirectAttributes flash
-    ) {
+    public String estado(@PathVariable Long id, @RequestParam boolean atendido, RedirectAttributes flash) {
         mensajes.estado(id, atendido);
         flash.addFlashAttribute("mensaje", "Estado del mensaje actualizado.");
         return "redirect:/admin/mensajes";

@@ -35,35 +35,17 @@ public class SeguridadWeb {
 
     @Bean
     SecurityFilterChain seguridad(HttpSecurity http, UsuarioRepository usuarios) throws Exception {
-        http.csrf(c ->
-            c
-                .csrfTokenRepository(new CsrfEnSesion())
-                .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
-        )
+        http.csrf(c -> c.csrfTokenRepository(new CsrfEnSesion())
+                        .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
             .addFilterBefore(new FiltroSesionUsuario(usuarios), AnonymousAuthenticationFilter.class)
-            .authorizeHttpRequests(a ->
-                a
-                    .dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.FORWARD)
-                    .permitAll()
-                    .requestMatchers("/administracion", "/administracion/**", "/admin", "/admin/**")
-                    .hasRole("ADMIN")
-                    .requestMatchers("/propietario", "/propietario/**")
-                    .hasRole("PROPIETARIO")
-                    .requestMatchers(
-                        "/reservas",
-                        "/reservas/**",
-                        "/consulta-api",
-                        "/sesion/token-api"
-                    )
-                    .authenticated()
-                    .anyRequest()
-                    .permitAll()
-            )
-            .exceptionHandling(e ->
-                e.authenticationEntryPoint((request, response, ex) ->
-                    response.sendRedirect(request.getContextPath() + "/login")
-                )
-            )
+            .authorizeHttpRequests(a -> a
+                .dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.FORWARD).permitAll()
+                .requestMatchers("/administracion", "/administracion/**", "/admin", "/admin/**").hasRole("ADMIN")
+                .requestMatchers("/propietario", "/propietario/**").hasRole("PROPIETARIO")
+                .requestMatchers("/reservas", "/reservas/**", "/consulta-api", "/sesion/token-api").authenticated()
+                .anyRequest().permitAll())
+            .exceptionHandling(e -> e.authenticationEntryPoint((request, response, ex) ->
+                    response.sendRedirect(request.getContextPath() + "/login")))
             .requestCache(c -> c.disable())
             .formLogin(c -> c.disable())
             .httpBasic(c -> c.disable())

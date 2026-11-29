@@ -1,16 +1,14 @@
 package com.spacehub;
 
-import static org.junit.jupiter.api.Assertions.*;
-
 import com.spacehub.model.EstadoEspacio;
 import com.spacehub.model.EstadoReserva;
+import com.spacehub.model.TipoRol;
 import com.spacehub.model.Reserva;
 import com.spacehub.model.Servicio;
-import com.spacehub.model.TipoRol;
 import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
 
 class EstadosTests {
-
     @Test
     void conservaTextosPersistidosYRechazaEstadosDesconocidos() {
         assertEquals(EstadoReserva.PENDIENTE, EstadoReserva.desde("Pendiente"));

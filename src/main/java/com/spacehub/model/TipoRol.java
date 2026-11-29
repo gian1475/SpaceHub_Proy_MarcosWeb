@@ -1,9 +1,7 @@
 package com.spacehub.model;
 
 public enum TipoRol {
-    ADMIN,
-    CLIENTE,
-    PROPIETARIO;
+    ADMIN, CLIENTE, PROPIETARIO;
 
     public static TipoRol desde(String nombre) {
         try {

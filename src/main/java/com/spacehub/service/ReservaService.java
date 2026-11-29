@@ -1,12 +1,13 @@
 package com.spacehub.service;
 
-import com.spacehub.dto.ReservaDTO;
-import com.spacehub.dto.ReservaListadoDTO;
-import com.spacehub.form.ReservaForm;
 import com.spacehub.model.EstadoEspacio;
 import com.spacehub.model.EstadoReserva;
-import com.spacehub.model.HorarioReserva;
+import com.spacehub.dto.ReservaDTO;
+import org.springframework.data.domain.Page;
+import com.spacehub.dto.ReservaListadoDTO;
+import com.spacehub.form.ReservaForm;
 import com.spacehub.model.Reserva;
+import com.spacehub.model.HorarioReserva;
 import com.spacehub.model.Servicio;
 import com.spacehub.model.Usuario;
 import com.spacehub.repository.ReservaRepository;
@@ -23,14 +24,12 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
-import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional(readOnly = true)
 public class ReservaService {
-
     public static final ZoneId ZONA_LIMA = ZoneId.of("America/Lima");
 
     private static final String RECHAZADA = EstadoReserva.RECHAZADA.texto();
@@ -42,40 +41,24 @@ public class ReservaService {
     private final ServicioRepository servicioRepository;
     private final ReservaRepository reservaRepository;
     private final UsuarioRepository usuarioRepository;
-
     @PersistenceContext
     private EntityManager entityManager;
 
-    public ReservaService(
-        ServicioRepository servicioRepository,
-        ReservaRepository reservaRepository,
-        UsuarioRepository usuarioRepository
-    ) {
+    public ReservaService(ServicioRepository servicioRepository, ReservaRepository reservaRepository,
+            UsuarioRepository usuarioRepository) {
         this.servicioRepository = servicioRepository;
         this.reservaRepository = reservaRepository;
         this.usuarioRepository = usuarioRepository;
     }
 
-    public com.spacehub.dto.PaginaDTO<ReservaDTO> reservasApi(
-        Long usuarioId,
-        int pagina,
-        int tamano
-    ) {
-        return com.spacehub.dto.PaginaDTO.desde(
-            reservaRepository
-                .findByUsuarioIdOrderByIdDesc(usuarioId, Paginacion.de(pagina, tamano))
-                .map(ReservaDTO::desde)
-        );
+    public com.spacehub.dto.PaginaDTO<ReservaDTO> reservasApi(Long usuarioId, int pagina, int tamano) {
+        return com.spacehub.dto.PaginaDTO.desde(reservaRepository.findByUsuarioIdOrderByIdDesc(usuarioId,
+                Paginacion.de(pagina, tamano)).map(ReservaDTO::desde));
     }
 
     @Transactional
-    public ReservaDTO crearReservaApi(
-        Long servicioId,
-        Long usuarioId,
-        LocalDate fecha,
-        LocalTime inicio,
-        LocalTime fin
-    ) {
+    public ReservaDTO crearReservaApi(Long servicioId, Long usuarioId, LocalDate fecha,
+            LocalTime inicio, LocalTime fin) {
         return ReservaDTO.desde(crearReserva(servicioId, usuarioId, fecha, inicio, fin));
     }
 
@@ -90,10 +73,7 @@ public class ReservaService {
     }
 
     public Page<Reserva> listarDePropietario(Long id, int pagina) {
-        return reservaRepository.findByServicioPropietarioIdOrderByIdDesc(
-            id,
-            Paginacion.de(pagina)
-        );
+        return reservaRepository.findByServicioPropietarioIdOrderByIdDesc(id, Paginacion.de(pagina));
     }
 
     public Page<Reserva> listarPorUsuario(Long id, int pagina) {
@@ -109,11 +89,8 @@ public class ReservaService {
     }
 
     public Reserva buscar(Long id) {
-        return reservaRepository
-            .findById(id)
-            .orElseThrow(() ->
-                new ErrorAplicacion(ErrorAplicacion.Tipo.NO_ENCONTRADO, "La reserva no existe.")
-            );
+        return reservaRepository.findById(id)
+                .orElseThrow(() -> new ErrorAplicacion(ErrorAplicacion.Tipo.NO_ENCONTRADO, "La reserva no existe."));
     }
 
     public ReservaForm formulario(Long id) {
@@ -131,37 +108,19 @@ public class ReservaService {
 
     /** Registra una solicitud Pendiente. Bloquea el espacio para que dos solicitudes no tomen el mismo horario. */
     @Transactional
-    public Reserva crearReserva(
-        Long servicioId,
-        Long usuarioId,
-        LocalDate fecha,
-        LocalTime horaInicio,
-        LocalTime horaFin
-    ) {
-        Servicio servicio = servicioRepository
-            .bloquearPorId(servicioId)
-            .orElseThrow(() -> new IllegalArgumentException("El espacio especificado no existe."));
+    public Reserva crearReserva(Long servicioId, Long usuarioId, LocalDate fecha, LocalTime horaInicio, LocalTime horaFin) {
+        Servicio servicio = servicioRepository.bloquearPorId(servicioId)
+                .orElseThrow(() -> new IllegalArgumentException("El espacio especificado no existe."));
         validarHorario(fecha, horaInicio, horaFin, true);
         if (!DISPONIBLE.equals(servicio.getEstado())) {
-            throw new IllegalArgumentException(
-                "El espacio no está disponible para nuevas reservas."
-            );
+            throw new IllegalArgumentException("El espacio no está disponible para nuevas reservas.");
         }
         validarCruce(servicioId, fecha, horaInicio, horaFin, null);
-        Usuario usuario = usuarioRepository
-            .findById(usuarioId)
-            .orElseThrow(() ->
-                new IllegalArgumentException("La cuenta ya no existe. Inicia sesión nuevamente.")
-            );
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new IllegalArgumentException("La cuenta ya no existe. Inicia sesión nuevamente."));
 
-        Reserva reserva = new Reserva(
-            servicio,
-            usuario,
-            fecha,
-            horaInicio,
-            horaFin,
-            calcularTotal(servicio.getPrecioPorHora(), horaInicio, horaFin)
-        );
+        Reserva reserva = new Reserva(servicio, usuario, fecha, horaInicio, horaFin,
+                calcularTotal(servicio.getPrecioPorHora(), horaInicio, horaFin));
         return reservaRepository.saveAndFlush(reserva);
     }
 
@@ -169,39 +128,21 @@ public class ReservaService {
     @Transactional
     public void editar(ReservaForm form) {
         Reserva reserva = bloquearReserva(form.getId());
-        boolean cambioHorario =
-            !reserva.getFecha().equals(form.getFecha()) ||
-            !reserva.getHoraInicio().equals(form.getHoraInicio()) ||
-            !reserva.getHoraFin().equals(form.getHoraFin());
+        boolean cambioHorario = !reserva.getFecha().equals(form.getFecha())
+                || !reserva.getHoraInicio().equals(form.getHoraInicio())
+                || !reserva.getHoraFin().equals(form.getHoraFin());
         validarHorario(form.getFecha(), form.getHoraInicio(), form.getHoraFin(), cambioHorario);
         validarEstado(form.getEstado());
-        validarActivacion(
-            reserva,
-            form.getEstado(),
-            form.getFecha(),
-            form.getHoraInicio(),
-            form.getHoraFin()
-        );
+        validarActivacion(reserva, form.getEstado(), form.getFecha(), form.getHoraInicio(), form.getHoraFin());
         if (!RECHAZADA.equals(form.getEstado())) {
             if (cambioHorario && !DISPONIBLE.equals(reserva.getServicio().getEstado())) {
                 throw new IllegalArgumentException("El espacio no está disponible.");
             }
-            validarCruce(
-                reserva.getServicio().getId(),
-                form.getFecha(),
-                form.getHoraInicio(),
-                form.getHoraFin(),
-                reserva.getId()
-            );
+            validarCruce(reserva.getServicio().getId(), form.getFecha(), form.getHoraInicio(), form.getHoraFin(), reserva.getId());
         }
         if (cambioHorario) {
-            reserva.setTotal(
-                calcularTotal(
-                    reserva.getServicio().getPrecioPorHora(),
-                    form.getHoraInicio(),
-                    form.getHoraFin()
-                )
-            );
+            reserva.setTotal(calcularTotal(reserva.getServicio().getPrecioPorHora(),
+                    form.getHoraInicio(), form.getHoraFin()));
         }
         reserva.setFecha(form.getFecha());
         reserva.setHoraInicio(form.getHoraInicio());
@@ -217,21 +158,10 @@ public class ReservaService {
 
     private void aplicarEstado(Reserva reserva, String estado) {
         validarEstado(estado);
-        validarActivacion(
-            reserva,
-            estado,
-            reserva.getFecha(),
-            reserva.getHoraInicio(),
-            reserva.getHoraFin()
-        );
+        validarActivacion(reserva, estado, reserva.getFecha(), reserva.getHoraInicio(), reserva.getHoraFin());
         if (!RECHAZADA.equals(estado)) {
-            validarCruce(
-                reserva.getServicio().getId(),
-                reserva.getFecha(),
-                reserva.getHoraInicio(),
-                reserva.getHoraFin(),
-                reserva.getId()
-            );
+            validarCruce(reserva.getServicio().getId(), reserva.getFecha(), reserva.getHoraInicio(),
+                    reserva.getHoraFin(), reserva.getId());
         }
         reserva.setEstado(estado);
         reservaRepository.saveAndFlush(reserva);
@@ -283,10 +213,7 @@ public class ReservaService {
         try {
             entityManager.refresh(reserva);
         } catch (EntityNotFoundException ex) {
-            throw new ErrorAplicacion(
-                ErrorAplicacion.Tipo.NO_ENCONTRADO,
-                "La reserva ya no existe."
-            );
+            throw new ErrorAplicacion(ErrorAplicacion.Tipo.NO_ENCONTRADO, "La reserva ya no existe.");
         }
         return reserva;
     }
@@ -294,43 +221,28 @@ public class ReservaService {
     /** Total = precio por hora × duración, con BigDecimal para evitar errores de redondeo. */
     private BigDecimal calcularTotal(BigDecimal precio, LocalTime inicio, LocalTime fin) {
         BigDecimal segundos = BigDecimal.valueOf(Duration.between(inicio, fin).toSeconds());
-        BigDecimal total = precio
-            .multiply(segundos)
-            .divide(SEGUNDOS_POR_HORA, 2, RoundingMode.HALF_UP);
+        BigDecimal total = precio.multiply(segundos).divide(SEGUNDOS_POR_HORA, 2, RoundingMode.HALF_UP);
         if (total.compareTo(TOTAL_MAXIMO) > 0) {
-            throw new IllegalArgumentException(
-                "El importe supera el máximo permitido. Reduce la duración de la reserva."
-            );
+            throw new IllegalArgumentException("El importe supera el máximo permitido. Reduce la duración de la reserva.");
         }
         return total;
     }
 
-    private void validarHorario(
-        LocalDate fecha,
-        LocalTime inicio,
-        LocalTime fin,
-        boolean exigirFuturo
-    ) {
+    private void validarHorario(LocalDate fecha, LocalTime inicio, LocalTime fin, boolean exigirFuturo) {
         if (fecha == null || inicio == null || fin == null || !fin.isAfter(inicio)) {
-            throw new IllegalArgumentException(
-                "Seleccione una fecha y una hora final posterior a la inicial."
-            );
+            throw new IllegalArgumentException("Seleccione una fecha y una hora final posterior a la inicial.");
         }
         if (!HorarioReserva.fechaCompatible(fecha)) {
             throw new IllegalArgumentException("La fecha debe estar entre los años 1000 y 9999.");
         }
         if (!HorarioReserva.precisionValida(inicio) || !HorarioReserva.precisionValida(fin)) {
-            throw new IllegalArgumentException(
-                "Seleccione horas y minutos, sin segundos ni fracciones."
-            );
+            throw new IllegalArgumentException("Seleccione horas y minutos, sin segundos ni fracciones.");
         }
         if (!HorarioReserva.duracionValida(inicio, fin)) {
             throw new IllegalArgumentException("La reserva debe durar al menos una hora.");
         }
         if (exigirFuturo && !fecha.atTime(inicio).isAfter(LocalDateTime.now(ZONA_LIMA))) {
-            throw new IllegalArgumentException(
-                "La reserva debe comenzar en una fecha y hora futuras."
-            );
+            throw new IllegalArgumentException("La reserva debe comenzar en una fecha y hora futuras.");
         }
     }
 
@@ -339,47 +251,21 @@ public class ReservaService {
     }
 
     /** Solo las reservas Pendiente y Aprobada ocupan el horario del espacio. */
-    private void validarCruce(
-        Long servicioId,
-        LocalDate fecha,
-        LocalTime inicio,
-        LocalTime fin,
-        Long excluir
-    ) {
-        if (
-            !reservaRepository
-                .conflictos(
-                    servicioId,
-                    fecha,
-                    inicio,
-                    fin,
-                    excluir,
-                    org.springframework.data.domain.PageRequest.of(0, 1)
-                )
-                .isEmpty()
-        ) {
-            throw new IllegalArgumentException(
-                "El espacio ya tiene una reserva pendiente o aprobada en ese horario."
-            );
+    private void validarCruce(Long servicioId, LocalDate fecha, LocalTime inicio, LocalTime fin, Long excluir) {
+        if (!reservaRepository.conflictos(servicioId, fecha, inicio, fin, excluir,
+                org.springframework.data.domain.PageRequest.of(0, 1)).isEmpty()) {
+            throw new IllegalArgumentException("El espacio ya tiene una reserva pendiente o aprobada en ese horario.");
         }
     }
 
     /** Aprobar o reactivar una solicitud exige un horario futuro y un espacio disponible. */
-    private void validarActivacion(
-        Reserva reserva,
-        String estado,
-        LocalDate fecha,
-        LocalTime inicio,
-        LocalTime fin
-    ) {
+    private void validarActivacion(Reserva reserva, String estado, LocalDate fecha, LocalTime inicio, LocalTime fin) {
         if (estado.equals(reserva.getEstado()) || RECHAZADA.equals(estado)) {
             return;
         }
         validarHorario(fecha, inicio, fin, true);
         if (!DISPONIBLE.equals(reserva.getServicio().getEstado())) {
-            throw new IllegalArgumentException(
-                "El espacio no está disponible para aprobar o reactivar la reserva."
-            );
+            throw new IllegalArgumentException("El espacio no está disponible para aprobar o reactivar la reserva.");
         }
     }
 }

@@ -16,7 +16,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 public class ContactoController {
-
     private final ContactoService mensajes;
 
     public ContactoController(ContactoService mensajes) {
@@ -36,19 +35,13 @@ public class ContactoController {
     }
 
     @PostMapping("/contacto")
-    public String procesarContacto(
-        @Valid @ModelAttribute ContactoForm contactoForm,
-        BindingResult errores,
-        RedirectAttributes flash
-    ) {
+    public String procesarContacto(@Valid @ModelAttribute ContactoForm contactoForm, BindingResult errores,
+            RedirectAttributes flash) {
         if (errores.hasErrors()) {
             return "contacto";
         }
         mensajes.guardar(contactoForm);
-        flash.addFlashAttribute(
-            "mensaje",
-            "Mensaje recibido. El administrador revisará tu consulta."
-        );
+        flash.addFlashAttribute("mensaje", "Mensaje recibido. El administrador revisará tu consulta.");
         return "redirect:/contacto";
     }
 }
