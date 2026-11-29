@@ -42,15 +42,15 @@ public interface ReservaRepository extends JpaRepository<Reserva, Long> {
     /** Reservas Pendiente o Aprobada del mismo espacio que se cruzan con el horario indicado. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
-        select r from Reserva r
+        select r.id from Reserva r
         where r.servicio.id = :servicioId and r.fecha = :fecha
           and r.estado in ('Pendiente', 'Aprobada')
           and (:excluir is null or r.id <> :excluir)
           and r.horaInicio < :fin and r.horaFin > :inicio
         """)
-    List<Reserva> conflictos(@Param("servicioId") Long servicioId, @Param("fecha") LocalDate fecha,
+    List<Long> conflictos(@Param("servicioId") Long servicioId, @Param("fecha") LocalDate fecha,
                              @Param("inicio") LocalTime inicio, @Param("fin") LocalTime fin,
-                             @Param("excluir") Long excluir);
+                             @Param("excluir") Long excluir, Pageable pageable);
 
     /** Suma de r.total; devuelve null si no hay filas. */
     @Query("select sum(r.total) from Reserva r where upper(r.estado) <> upper(:estado)")

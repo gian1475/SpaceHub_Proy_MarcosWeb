@@ -31,12 +31,14 @@ public interface ServicioRepository extends JpaRepository<Servicio, Long> {
         select s from Servicio s join fetch s.categoria c
         where (:categoriaId is null or c.id = :categoriaId)
           and (:espacioId is null or s.id = :espacioId)
+          and (:texto = '' or lower(s.nombre) like :texto escape '!'
+               or lower(s.distrito) like :texto escape '!' or lower(c.nombre) like :texto escape '!')
         order by s.nombre
         """;
 
     @Query(CONSULTA_LISTADO)
     Page<Servicio> consultarCatalogo(@Param("categoriaId") Long categoriaId,
-            @Param("espacioId") Long espacioId, Pageable pageable);
+            @Param("espacioId") Long espacioId, @Param("texto") String texto, Pageable pageable);
 
     /** Bloquea la fila del espacio mientras se crea o modifica una reserva. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -50,6 +52,7 @@ public interface ServicioRepository extends JpaRepository<Servicio, Long> {
     @EntityGraph(attributePaths = "categoria")
     List<Servicio> findByCategoriaIdOrderByIdAsc(Long categoriaId);
 
+    @EntityGraph(attributePaths = "categoria")
     List<Servicio> findTop3ByOrderByIdAsc();
 
     boolean existsByCategoriaId(Long categoriaId);

@@ -12,5 +12,8 @@
 <p id="estado-api" role="status" aria-live="polite" class="my-3"></p>
 <div class="table-responsive"><table class="table"><caption>Resultados de la consulta</caption>
 <thead><tr><th>Espacio</th><th>Distrito</th><th>Precio por hora</th><th>Capacidad</th><th>Estado</th></tr></thead><tbody id="resultados-api"></tbody></table></div>
+<nav aria-label="Páginas del catálogo" class="d-flex gap-2">
+<button id="anterior-api" type="button" class="btn btn-outline-primary" disabled>Anterior</button>
+<button id="siguiente-api" type="button" class="btn btn-outline-primary" disabled>Siguiente</button></nav>
 </main><script th:src="@{/js/consulta-api.js}" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script></body></html>

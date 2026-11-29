@@ -1,19 +1,3 @@
-// Buscamos solo en las tarjetas del catálogo y avisamos si ninguna coincide.
-function buscarLocal() {
-  const entrada = document.getElementById("inputBuscar");
-  if (!entrada) return;
-  const normalizar = valor => valor.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-  const texto = normalizar(entrada.value);
-  const tarjetas = document.querySelectorAll("[data-espacio-tarjeta]");
-  let visibles = 0;
-  tarjetas.forEach(tarjeta => {
-    tarjeta.hidden = !normalizar(tarjeta.textContent).includes(texto);
-    if (!tarjeta.hidden) visibles++;
-  });
-  const aviso = document.getElementById("sinCoincidencias");
-  if (aviso) aviso.hidden = tarjetas.length === 0 || visibles > 0;
-}
-
 // La tarifa viene del espacio abierto; el servidor confirma el importe al guardar.
 function calcularTotal() {
   const formulario = document.querySelector("#modalReserva form");
@@ -48,5 +32,4 @@ function calcularTotal() {
 // Mostramos la estimación inicial cuando el formulario está listo.
 document.addEventListener("DOMContentLoaded", () => {
   calcularTotal();
-  buscarLocal();
 });

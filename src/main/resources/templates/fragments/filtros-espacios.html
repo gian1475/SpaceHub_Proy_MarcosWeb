@@ -2,6 +2,10 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org"><body>
 <form th:fragment="filtros(destino)" th:action="@{${destino}}" method="get" class="card card-body shadow-sm mb-4" data-filtros-espacios>
   <div class="row g-3 align-items-end">
+    <div class="col-12" th:if="${destino == '/servicios'}">
+      <label for="buscarCatalogo" class="form-label">Buscar por nombre, distrito o categoría</label>
+      <input id="buscarCatalogo" name="q" th:value="${q}" type="search" maxlength="200" class="form-control" placeholder="Buscar en todo el catálogo">
+    </div>
     <div class="col-md-4">
       <label for="categoriaFiltro" class="form-label">Categoría</label>
       <select id="categoriaFiltro" name="categoriaId" class="form-select" data-categoria>

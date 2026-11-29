@@ -5,30 +5,15 @@ const vm = require("node:vm");
 const path = require("node:path");
 const recursos = path.resolve(__dirname, "../../main/resources/static/js");
 
-test("la búsqueda ignora tildes y avisa cuando no hay coincidencias", () => {
-  const entrada = {value: "reunion"};
-  const aviso = {hidden: true};
-  const tarjetas = [{textContent: "Sala de reunión", hidden: false}, {textContent: "Terraza", hidden: false}];
-  const contexto = {
-    document: {
-      getElementById: id => ({inputBuscar: entrada, sinCoincidencias: aviso})[id],
-      querySelectorAll: () => tarjetas,
-      addEventListener() {}
-    }
-  };
-  vm.createContext(contexto);
-  vm.runInContext(fs.readFileSync(path.join(recursos, "script.js"), "utf8"), contexto);
-  contexto.buscarLocal();
-  assert.equal(tarjetas[0].hidden, false);
-  assert.equal(tarjetas[1].hidden, true);
-  assert.equal(aviso.hidden, true);
-  entrada.value = "cine";
-  contexto.buscarLocal();
-  assert.equal(aviso.hidden, false);
-  entrada.value = "";
-  contexto.buscarLocal();
-  assert.ok(tarjetas.every(t => !t.hidden));
-  assert.equal(aviso.hidden, true);
+test("el script compartido inicia también en páginas sin formulario de reserva", () => {
+  let iniciar;
+  const contexto = {document: {
+    querySelector: () => null,
+    getElementById: () => null,
+    addEventListener: (evento, fn) => { iniciar = fn; }
+  }};
+  vm.runInNewContext(fs.readFileSync(path.join(recursos, "script.js"), "utf8"), contexto);
+  assert.doesNotThrow(() => iniciar());
 });
 
 test("la calculadora usa la tarifa real y rechaza reservas menores de una hora", () => {

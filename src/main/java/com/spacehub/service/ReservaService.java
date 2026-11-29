@@ -51,8 +51,9 @@ public class ReservaService {
         this.usuarioRepository = usuarioRepository;
     }
 
-    public List<ReservaDTO> reservasApi(Long usuarioId) {
-        return listarPorUsuario(usuarioId).stream().map(ReservaDTO::desde).toList();
+    public com.spacehub.dto.PaginaDTO<ReservaDTO> reservasApi(Long usuarioId, int pagina, int tamano) {
+        return com.spacehub.dto.PaginaDTO.desde(reservaRepository.findByUsuarioIdOrderByIdDesc(usuarioId,
+                Paginacion.de(pagina, tamano)).map(ReservaDTO::desde));
     }
 
     @Transactional
@@ -251,7 +252,8 @@ public class ReservaService {
 
     /** Solo las reservas Pendiente y Aprobada ocupan el horario del espacio. */
     private void validarCruce(Long servicioId, LocalDate fecha, LocalTime inicio, LocalTime fin, Long excluir) {
-        if (!reservaRepository.conflictos(servicioId, fecha, inicio, fin, excluir).isEmpty()) {
+        if (!reservaRepository.conflictos(servicioId, fecha, inicio, fin, excluir,
+                org.springframework.data.domain.PageRequest.of(0, 1)).isEmpty()) {
             throw new IllegalArgumentException("El espacio ya tiene una reserva pendiente o aprobada en ese horario.");
         }
     }

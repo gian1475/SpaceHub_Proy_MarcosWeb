@@ -39,12 +39,12 @@ public class ServicioService {
         return listarCategorias().stream().map(c -> new CategoriaDTO(c.getId(), c.getNombre(), c.getDescripcion())).toList();
     }
 
-    public List<EspacioDTO> espaciosApi(Long categoriaId) {
+    public com.spacehub.dto.PaginaDTO<EspacioDTO> espaciosApi(Long categoriaId, int pagina, int tamano) {
         if (categoriaId != null && !categoriaExiste(categoriaId)) {
             throw new IllegalArgumentException("La categoria no existe.");
         }
-        return (categoriaId == null ? listarTodos() : listarPorCategoria(categoriaId)).stream()
-                .map(EspacioDTO::desde).toList();
+        return com.spacehub.dto.PaginaDTO.desde(servicioRepository.consultarCatalogo(categoriaId, null, "",
+                Paginacion.de(pagina, tamano)).map(EspacioDTO::desde));
     }
 
     public EspacioDTO espacioApi(Long id) {
@@ -169,7 +169,9 @@ public class ServicioService {
             servicio.setPropietario(propietario);
         }
         copiarDatos(form, servicio, categoria);
-        servicio.setImagenesPersistidas(crearImagenes(form.getImagenes()));
+        if (!servicio.getImagenes().equals(ServicioForm.lineas(form.getImagenes()))) {
+            servicio.setImagenesPersistidas(crearImagenes(form.getImagenes()));
+        }
         reemplazarComodidades(servicio, form.getComodidades());
         servicioRepository.saveAndFlush(servicio);
     }
@@ -197,8 +199,15 @@ public class ServicioService {
 
     /** Cada línea tiene el formato icono|texto, por ejemplo bi-wifi|WiFi. */
     private static void reemplazarComodidades(Servicio servicio, String texto) {
+        List<String> nuevas = ServicioForm.lineas(texto).stream().map(linea -> {
+            String[] partes = linea.split("\\|", -1);
+            return partes[0].trim() + "|" + partes[1].trim();
+        }).toList();
+        List<String> actuales = servicio.getServicios().stream()
+                .map(c -> c.getIcono() + "|" + c.getTexto()).toList();
+        if (actuales.equals(nuevas)) return;
         servicio.getServicios().clear();
-        for (String linea : ServicioForm.lineas(texto)) {
+        for (String linea : nuevas) {
             String[] partes = linea.split("\\|", -1);
             ServicioIncluido incluido = new ServicioIncluido(partes[0].trim(), partes[1].trim());
             incluido.setServicio(servicio);
