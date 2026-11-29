@@ -17,6 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class UsuarioService {
     private final UsuarioRepository usuarioRepository;
     private final RolRepository rolRepository;
+    @org.springframework.beans.factory.annotation.Value("${spacehub.auth.allow-legacy-password:true}")
+    private boolean permitirClaveAntigua = true;
     private final BCryptPasswordEncoder encoder;
 
     public UsuarioService(UsuarioRepository usuarioRepository, RolRepository rolRepository, BCryptPasswordEncoder encoder) {
@@ -58,7 +60,7 @@ public class UsuarioService {
         if (usuario.getPassword().startsWith("$2")) {
             return encoder.matches(password, usuario.getPassword()) ? encontrado : Optional.empty();
         }
-        return migrarClavePlana(usuario, password) ? encontrado : Optional.empty();
+        return permitirClaveAntigua && migrarClavePlana(usuario, password) ? encontrado : Optional.empty();
     }
 
     /** Las cuentas antiguas con clave en texto plano pasan a BCrypt al iniciar sesión correctamente. */

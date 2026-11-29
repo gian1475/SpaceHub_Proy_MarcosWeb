@@ -50,8 +50,12 @@ public class SeguridadApi {
 
     /** Clave de SPACEHUB_JWT_SECRET (Base64); si no existe, se genera una aleatoria al arrancar. */
     @Bean
-    SecretKey claveJwt(@Value("${SPACEHUB_JWT_SECRET:}") String configurada) {
+    SecretKey claveJwt(@Value("${SPACEHUB_JWT_SECRET:}") String configurada,
+            @Value("${spacehub.jwt.require-secret:false}") boolean exigirClave) {
         byte[] bytes;
+        if (configurada.isBlank() && exigirClave) {
+            throw new IllegalArgumentException("Configura SPACEHUB_JWT_SECRET antes de iniciar en produccion.");
+        }
         if (configurada.isBlank()) {
             bytes = new byte[BYTES_MINIMOS_CLAVE];
             new SecureRandom().nextBytes(bytes);

@@ -1,0 +1,7 @@
+<!doctype html><html lang="es" xmlns:th="http://www.thymeleaf.org"><body>
+<nav th:fragment="paginacion(base)" th:if="${pagina != null and pagina.totalPages > 1}" aria-label="Páginas" class="d-flex gap-3 align-items-center my-4">
+  <a th:if="${pagina.hasPrevious()}" th:href="@{${base}(pagina=${pagina.number - 1},categoriaId=${categoriaId},espacioId=${espacioId})}" class="btn btn-outline-primary">Anterior</a>
+  <span th:text="${'Página ' + (pagina.number + 1) + ' de ' + pagina.totalPages}"></span>
+  <a th:if="${pagina.hasNext()}" th:href="@{${base}(pagina=${pagina.number + 1},categoriaId=${categoriaId},espacioId=${espacioId})}" class="btn btn-outline-primary">Siguiente</a>
+</nav>
+</body></html>
