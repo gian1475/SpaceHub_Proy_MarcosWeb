@@ -26,8 +26,9 @@ public class CatalogoApiController {
     }
 
     @GetMapping({"/espacios", "/servicios"})
-    public List<EspacioDTO> espacios(@RequestParam(required = false) Long categoriaId) {
-        return servicios.espaciosApi(categoriaId);
+    public com.spacehub.dto.PaginaDTO<EspacioDTO> espacios(@RequestParam(required = false) Long categoriaId,
+            @RequestParam(defaultValue = "0") int pagina, @RequestParam(defaultValue = "20") int tamano) {
+        return servicios.espaciosApi(categoriaId, pagina, tamano);
     }
 
     @GetMapping("/espacios/{id}")

@@ -25,6 +25,7 @@ public class ServicioController {
     public String servicios(@RequestParam(required = false) String categoria,
             @RequestParam(required = false) Long categoriaId,
             @RequestParam(required = false) Long espacioId,
+            @RequestParam(defaultValue = "") String q,
             @RequestParam(defaultValue = "0") int pagina, Model model) {
         if (categoriaId == null) {
             categoriaId = consultas.categoriaPorNombre(categoria);
@@ -34,7 +35,8 @@ public class ServicioController {
         model.addAttribute("espaciosFiltro", filtros.espaciosFiltro());
         model.addAttribute("categoriaId", filtros.categoriaId());
         model.addAttribute("espacioId", filtros.espacioId());
-        var resultado = consultas.consultar(categoriaId, espacioId, pagina);
+        model.addAttribute("q", q);
+        var resultado = consultas.consultar(categoriaId, espacioId, pagina, q);
         model.addAttribute("pagina", resultado);
         model.addAttribute("servicios", resultado.getContent());
         return "servicios";

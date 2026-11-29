@@ -79,7 +79,7 @@ class AutenticacionIntegracionTests extends SpacehubTestBase {
         libre.perform(post("/api/reservas").header("Authorization","Bearer "+token).contentType("application/json").content(entrada))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.total").value(68.25)).andExpect(jsonPath("$.estado").value("Pendiente"));
         libre.perform(get("/api/reservas").header("Authorization","Bearer "+token))
-                .andExpect(status().isOk()).andExpect(jsonPath("$",org.hamcrest.Matchers.hasSize(1)));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.contenido",org.hamcrest.Matchers.hasSize(1)));
         libre.perform(post("/api/reservas").header("Authorization","Bearer "+token).contentType("application/json").content(entrada))
                 .andExpect(status().isBadRequest());
         libre.perform(post("/api/reservas").header("Authorization","Bearer "+token).contentType("application/json").content("{}"))
@@ -135,7 +135,7 @@ class AutenticacionIntegracionTests extends SpacehubTestBase {
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.usuarios").doesNotExist())
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.reservas").doesNotExist());
         publico.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/espacios").param("categoriaId", espacio.getCategoria().getId().toString()))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$[0].id").value(espacio.getId()));
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.contenido[0].id").value(espacio.getId()));
         publico.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/categorias"))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk());
         publico.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/espacios").param("categoriaId", "-1"))

@@ -14,6 +14,20 @@ import static org.mockito.Mockito.*;
 
 class MejorasArquitecturaTests {
     @Test
+    void recursosEstaticosNoConsultanUsuarioPeroLasPaginasSi() throws Exception {
+        var usuarios = mock(com.spacehub.repository.UsuarioRepository.class);
+        var filtro = new com.spacehub.config.FiltroSesionUsuario(usuarios);
+        for (String ruta : java.util.List.of("/css/styles.css", "/js/script.js", "/servicios")) {
+            var request = new org.springframework.mock.web.MockHttpServletRequest("GET", ruta);
+            request.setServletPath(ruta);
+            request.getSession().setAttribute("usuarioId", 1L);
+            request.getSession().setAttribute("versionSesion", 0L);
+            filtro.doFilter(request, new org.springframework.mock.web.MockHttpServletResponse(), mock(jakarta.servlet.FilterChain.class));
+        }
+        verify(usuarios, times(1)).findOneById(1L);
+    }
+
+    @Test
     void solicitudNoExponeCamposAdministrativos() {
         var propiedades = java.util.Arrays.stream(SolicitudReservaForm.class.getMethods())
                 .map(java.lang.reflect.Method::getName).toList();

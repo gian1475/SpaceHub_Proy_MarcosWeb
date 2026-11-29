@@ -29,6 +29,13 @@ public class FiltroSesionUsuario extends OncePerRequestFilter {
     }
 
     @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        String ruta = request.getServletPath();
+        return ruta.startsWith("/css/") || ruta.startsWith("/js/") || ruta.startsWith("/images/")
+                || ruta.equals("/favicon.ico");
+    }
+
+    @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws IOException, ServletException {
         cargarTokenCsrf(request);

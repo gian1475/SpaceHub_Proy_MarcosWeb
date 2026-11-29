@@ -13,4 +13,5 @@
 <form method="post" th:action="@{/admin/mensajes/{id}/estado(id=${m.id})}"><input type="hidden" name="_csrf" th:value="${session.csrf}"><input type="hidden" name="atendido" th:value="${!m.atendido}"><button class="btn btn-outline-primary" th:text="${m.atendido ? 'Marcar pendiente' : 'Marcar atendido'}"></button></form>
 </article>
 <nav aria-label="Paginación de mensajes" class="d-flex gap-3"><a th:if="${pagina.hasPrevious()}" th:href="@{/admin/mensajes(pagina=${pagina.number-1},atendido=${atendido})}">Anterior</a><a th:if="${pagina.hasNext()}" th:href="@{/admin/mensajes(pagina=${pagina.number+1},atendido=${atendido})}">Siguiente</a></nav>
-</main><script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script></body></html>
+</main><script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script><footer th:replace="~{fragments/footer :: footer}"></footer>
+</body></html>

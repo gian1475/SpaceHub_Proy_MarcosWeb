@@ -3,8 +3,10 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SpaceHub · Consulta API</title>
 <style>
-body { font: 16px system-ui; background: #f1f5f9; color: #17243b; margin: 0 }
-main { max-width: 1050px; margin: auto; padding: 40px 24px }
+body { font: 16px system-ui; background: #f1f5f9; color: #17243b; margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column }
+main { max-width: 1050px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 40px 24px; flex-shrink: 0 }
+footer { margin-top: auto; flex-shrink: 0; background: #17243b; color: white; padding: 24px; text-align: center }
+footer p { margin: 4px 0 }
 header { background: #17243b; color: white; padding: 24px; border-radius: 16px }
 label { display: block; margin: 24px 0 8px }
 select, button { font: inherit; padding: 10px; border: 1px solid #aab8c9; border-radius: 8px }
@@ -30,8 +32,13 @@ small { color: #526580 }
   <button id="actualizar" type="button" disabled>Actualizar</button>
   <p id="estado" role="status" aria-live="polite"></p>
   <section id="espacios" aria-label="Espacios"></section>
+  <nav aria-label="Páginas del catálogo">
+    <button id="anterior" type="button" disabled>Anterior</button>
+    <button id="siguiente" type="button" disabled>Siguiente</button>
+  </nav>
   <p><small>Demostración: cliente Node.js independiente que consulta la API REST de SpaceHub.</small></p>
 </main>
+<footer><p><strong>SpaceHub</strong></p><p>Tu espacio para encontrar salas, terrazas y estudios en Lima.</p><p>© 2026 SpaceHub. Todos los derechos reservados.</p></footer>
 <script>
 // El token JWT se guarda solo en memoria: se pierde al recargar o cerrar la página.
 const categoria = document.querySelector('#categoria');
@@ -40,6 +47,9 @@ const lista = document.querySelector('#espacios');
 const acceso = document.querySelector('#acceso');
 const salir = document.querySelector('#salir');
 const actualizar = document.querySelector('#actualizar');
+const anterior = document.querySelector('#anterior');
+const siguiente = document.querySelector('#siguiente');
+let pagina = 0;
 // "version" aumenta en cada consulta o cierre; las respuestas viejas se descartan.
 let version = 0;
 let token = null;
@@ -51,6 +61,8 @@ function cerrar(mensaje = 'Sesión del cliente cerrada.') {
   categoria.replaceChildren(new Option('Todas las categorías', ''));
   categoria.disabled = true;
   actualizar.disabled = true;
+  anterior.disabled = siguiente.disabled = true;
+  pagina = 0;
   acceso.hidden = false;
   salir.hidden = true;
   acceso.reset();
@@ -94,16 +106,20 @@ function tarjeta(espacio) {
   return card;
 }
 
-async function cargar() {
+async function cargar(destino = 0) {
   const actual = ++version;
+  anterior.disabled = siguiente.disabled = true;
   estado.textContent = 'Consultando espacios…';
   lista.replaceChildren();
   try {
-    const filtro = categoria.value ? '?categoriaId=' + encodeURIComponent(categoria.value) : '';
-    const datos = await consultar('/api/v1/espacios' + filtro);
+    const filtro = categoria.value ? '&categoriaId=' + encodeURIComponent(categoria.value) : '';
+    const datos = await consultar('/api/v1/espacios?pagina=' + destino + filtro);
     if (actual !== version) return;
-    for (const espacio of datos) lista.append(tarjeta(espacio));
-    estado.textContent = datos.length ? datos.length + ' espacios encontrados.' : 'No hay espacios en esta categoría.';
+    pagina = datos.pagina;
+    for (const espacio of datos.contenido) lista.append(tarjeta(espacio));
+    anterior.disabled = pagina === 0;
+    siguiente.disabled = pagina + 1 >= datos.totalPaginas;
+    estado.textContent = datos.totalElementos ? datos.totalElementos + ' espacios. Página ' + (pagina + 1) + ' de ' + datos.totalPaginas + '.' : 'No hay espacios en esta categoría.';
   } catch (error) {
     if (actual === version) estado.textContent = error.message;
   }
@@ -157,7 +173,9 @@ async function iniciarSesion(evento) {
 
 acceso.addEventListener('submit', iniciarSesion);
 salir.addEventListener('click', () => cerrar());
-categoria.addEventListener('change', cargar);
+categoria.addEventListener('change', () => cargar());
+anterior.addEventListener('click', () => cargar(pagina - 1));
+siguiente.addEventListener('click', () => cargar(pagina + 1));
 actualizar.addEventListener('click', iniciar);
 estado.textContent = 'Ingresa con una cuenta de SpaceHub.';
 </script></html>

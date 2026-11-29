@@ -4,7 +4,6 @@ import com.spacehub.form.SolicitudReservaForm;
 import com.spacehub.dto.ReservaDTO;
 import com.spacehub.service.ReservaService;
 import jakarta.validation.Valid;
-import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -12,6 +11,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Reservas del usuario dueño del token: el id sale del "sub" del JWT, nunca del cuerpo. */
@@ -25,8 +25,9 @@ public class ReservaApiController {
     }
 
     @GetMapping
-    public List<ReservaDTO> propias(Authentication acceso) {
-        return reservas.reservasApi(usuarioId(acceso));
+    public com.spacehub.dto.PaginaDTO<ReservaDTO> propias(Authentication acceso,
+            @RequestParam(defaultValue = "0") int pagina, @RequestParam(defaultValue = "20") int tamano) {
+        return reservas.reservasApi(usuarioId(acceso), pagina, tamano);
     }
 
     @PostMapping

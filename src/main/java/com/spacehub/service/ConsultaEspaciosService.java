@@ -35,6 +35,11 @@ public class ConsultaEspaciosService {
     public record Filtros(List<Categoria> categorias, List<Servicio> espaciosFiltro, Long categoriaId, Long espacioId) {}
 
     public Page<Servicio> consultar(Long categoriaId, Long espacioId, int pagina) {
-        return espacios.consultarCatalogo(categoriaId, espacioId, Paginacion.de(pagina));
+        return consultar(categoriaId, espacioId, pagina, "");
+    }
+    public Page<Servicio> consultar(Long categoriaId, Long espacioId, int pagina, String texto) {
+        String limpio = texto == null ? "" : texto.trim().toLowerCase(java.util.Locale.ROOT);
+        String patron = limpio.isEmpty() ? "" : "%" + limpio.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+        return espacios.consultarCatalogo(categoriaId, espacioId, patron, Paginacion.de(pagina));
     }
 }
