@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional(readOnly = true)
 public class ContactoService {
+
     private final MensajeContactoRepository mensajes;
 
     public ContactoService(MensajeContactoRepository mensajes) {
@@ -21,20 +22,34 @@ public class ContactoService {
 
     @Transactional
     public void guardar(ContactoForm form) {
-        mensajes.saveAndFlush(new MensajeContacto(form.getNombre(), form.getCorreo(), form.getMotivo(), form.getMensaje(),
-                java.time.LocalDateTime.now(ReservaService.ZONA_LIMA)));
+        mensajes.saveAndFlush(
+            new MensajeContacto(
+                form.getNombre(),
+                form.getCorreo(),
+                form.getMotivo(),
+                form.getMensaje(),
+                java.time.LocalDateTime.now(ReservaService.ZONA_LIMA)
+            )
+        );
     }
 
     /** Bandeja paginada (20 por página), opcionalmente filtrada por atendido. */
     public Page<MensajeContacto> listar(Boolean atendido, int pagina) {
-        Pageable pageable = PageRequest.of(Math.max(0, pagina), 20, Sort.by(Sort.Direction.DESC, "id"));
-        return atendido == null ? mensajes.findAll(pageable) : mensajes.findByAtendido(atendido, pageable);
+        Pageable pageable = PageRequest.of(
+            Math.max(0, pagina),
+            20,
+            Sort.by(Sort.Direction.DESC, "id")
+        );
+        return atendido == null
+            ? mensajes.findAll(pageable)
+            : mensajes.findByAtendido(atendido, pageable);
     }
 
     @Transactional
     public void estado(Long id, boolean atendido) {
-        MensajeContacto mensaje = mensajes.findById(id)
-                .orElseThrow(() -> new ErrorAplicacion(ErrorAplicacion.Tipo.NO_ENCONTRADO));
+        MensajeContacto mensaje = mensajes
+            .findById(id)
+            .orElseThrow(() -> new ErrorAplicacion(ErrorAplicacion.Tipo.NO_ENCONTRADO));
         mensaje.setAtendido(atendido);
     }
 }

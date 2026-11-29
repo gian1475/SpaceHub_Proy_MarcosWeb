@@ -21,6 +21,9 @@ La [guía de instalación y demostración](database/README.md) explica la carga 
 
 ## Verificar
 
+Para mantener el formato del código, ejecuta `npm ci` y luego `npm run format`.
+Comprueba el estilo con `npm run format:check` y las pruebas JavaScript con `npm test`.
+
 ```powershell
 .\mvnw.cmd verify
 node --test src/test/js/interfaz.test.cjs cliente-api/server.test.cjs cliente-api/interfaz.test.cjs

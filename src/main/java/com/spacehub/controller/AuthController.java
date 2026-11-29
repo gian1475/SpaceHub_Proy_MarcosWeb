@@ -26,6 +26,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 public class AuthController {
+
     private final UsuarioService usuarios;
     private final AuthenticationManager autenticacion;
 
@@ -36,7 +37,15 @@ public class AuthController {
 
     @InitBinder("registroForm")
     public void binder(WebDataBinder binder) {
-        binder.setAllowedFields("nombres", "apellidos", "correo", "telefono", "tipo", "password", "terminos");
+        binder.setAllowedFields(
+            "nombres",
+            "apellidos",
+            "correo",
+            "telefono",
+            "tipo",
+            "password",
+            "terminos"
+        );
         for (String campo : List.of("nombres", "apellidos", "correo", "telefono", "tipo")) {
             binder.registerCustomEditor(String.class, campo, new StringTrimmerEditor(false));
         }
@@ -48,11 +57,18 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public String entrar(@RequestParam String correo, @RequestParam String password,
-            HttpServletRequest request, Model model, RedirectAttributes flash) {
+    public String entrar(
+        @RequestParam String correo,
+        @RequestParam String password,
+        HttpServletRequest request,
+        Model model,
+        RedirectAttributes flash
+    ) {
         Usuario usuario;
         try {
-            var resultado = autenticacion.authenticate(new UsernamePasswordAuthenticationToken(correo, password));
+            var resultado = autenticacion.authenticate(
+                new UsernamePasswordAuthenticationToken(correo, password)
+            );
             usuario = (Usuario) resultado.getPrincipal();
         } catch (AuthenticationException ex) {
             model.addAttribute("error", "Correo o contraseña incorrectos.");
@@ -97,8 +113,11 @@ public class AuthController {
     }
 
     @PostMapping("/registro")
-    public String registrar(@Valid @ModelAttribute RegistroForm registroForm, BindingResult errores,
-            RedirectAttributes flash) {
+    public String registrar(
+        @Valid @ModelAttribute RegistroForm registroForm,
+        BindingResult errores,
+        RedirectAttributes flash
+    ) {
         if (errores.hasErrors()) {
             return "registro";
         }
@@ -113,8 +132,14 @@ public class AuthController {
     /** Devuelve false si el correo ya existe (incluso si otro registro lo tomó al mismo tiempo). */
     private boolean registrarUsuario(RegistroForm f) {
         try {
-            return usuarios.registrarUsuario(f.getNombres(), f.getApellidos(), f.getCorreo(),
-                    f.getTelefono(), f.getTipo(), f.getPassword());
+            return usuarios.registrarUsuario(
+                f.getNombres(),
+                f.getApellidos(),
+                f.getCorreo(),
+                f.getTelefono(),
+                f.getTipo(),
+                f.getPassword()
+            );
         } catch (DataIntegrityViolationException ex) {
             return false;
         }

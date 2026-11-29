@@ -7,25 +7,30 @@ function calcularTotal() {
   const inicio = document.getElementById("horaInicio");
   const fin = document.getElementById("horaFin");
   if (!inicio || !fin) return;
-  const minutos = valor => {
+  const minutos = (valor) => {
     if (!/^\d{2}:\d{2}$/.test(valor)) return NaN;
     const [hora, minuto] = valor.split(":").map(Number);
     return hora < 24 && minuto < 60 ? hora * 60 + minuto : NaN;
   };
   const duracion = minutos(fin.value) - minutos(inicio.value);
   const horarioValido = Number.isFinite(duracion) && duracion >= 60;
-  fin.setCustomValidity(horarioValido ? "" : "La reserva debe durar al menos una hora y terminar el mismo día.");
+  fin.setCustomValidity(
+    horarioValido ? "" : "La reserva debe durar al menos una hora y terminar el mismo día.",
+  );
   const textoHoras = document.getElementById("textoHoras");
   const total = document.getElementById("totalPagar");
-  if (textoHoras) textoHoras.textContent = horarioValido
-    ? Math.floor(duracion / 60) + " h " + (duracion % 60) + " min"
-    : "Mínimo 1 hora";
+  if (textoHoras)
+    textoHoras.textContent = horarioValido
+      ? Math.floor(duracion / 60) + " h " + (duracion % 60) + " min"
+      : "Mínimo 1 hora";
   if (total) {
     // Trabajamos con céntimos para que el redondeo coincida con el cálculo del servidor.
-    const centimos = Number.isFinite(tarifa) && tarifa >= 1
-      ? Math.round(Math.round(tarifa * 100) * duracion / 60) : NaN;
-    total.textContent = horarioValido && Number.isFinite(centimos)
-      ? "S/ " + (centimos / 100).toFixed(2) : "—";
+    const centimos =
+      Number.isFinite(tarifa) && tarifa >= 1
+        ? Math.round((Math.round(tarifa * 100) * duracion) / 60)
+        : NaN;
+    total.textContent =
+      horarioValido && Number.isFinite(centimos) ? "S/ " + (centimos / 100).toFixed(2) : "—";
   }
 }
 

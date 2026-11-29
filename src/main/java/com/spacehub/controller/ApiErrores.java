@@ -13,22 +13,37 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
 
 /** Convierte los errores de la API en respuestas JSON con la forma {"mensaje": "..."}. */
-@RestControllerAdvice(assignableTypes = {ReservaApiController.class, AuthApiController.class, CatalogoApiController.class})
+@RestControllerAdvice(
+    assignableTypes = {
+        ReservaApiController.class,
+        AuthApiController.class,
+        CatalogoApiController.class,
+    }
+)
 public class ApiErrores {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     ResponseEntity<Map<String, String>> jsonInvalido() {
-        return responder(HttpStatus.BAD_REQUEST, "El JSON o el formato de fecha y hora no es válido.");
+        return responder(
+            HttpStatus.BAD_REQUEST,
+            "El JSON o el formato de fecha y hora no es válido."
+        );
     }
 
     @ExceptionHandler(ResponseStatusException.class)
     ResponseEntity<Map<String, String>> estado(ResponseStatusException ex) {
-        return responder(ex.getStatusCode(), "El recurso o los parámetros solicitados no son válidos.");
+        return responder(
+            ex.getStatusCode(),
+            "El recurso o los parámetros solicitados no son válidos."
+        );
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
     ResponseEntity<Map<String, String>> datos() {
-        return responder(HttpStatus.BAD_REQUEST, "Datos inválidos. Revisa el espacio, fecha, horario y disponibilidad.");
+        return responder(
+            HttpStatus.BAD_REQUEST,
+            "Datos inválidos. Revisa el espacio, fecha, horario y disponibilidad."
+        );
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -38,10 +53,18 @@ public class ApiErrores {
 
     @ExceptionHandler(ConcurrencyFailureException.class)
     ResponseEntity<Map<String, String>> conflicto() {
-        return responder(HttpStatus.CONFLICT, "El espacio está siendo modificado. Intenta de nuevo.");
+        return responder(
+            HttpStatus.CONFLICT,
+            "El espacio está siendo modificado. Intenta de nuevo."
+        );
     }
 
-    private static ResponseEntity<Map<String, String>> responder(HttpStatusCode status, String mensaje) {
-        return ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON).body(Map.of("mensaje", mensaje));
+    private static ResponseEntity<Map<String, String>> responder(
+        HttpStatusCode status,
+        String mensaje
+    ) {
+        return ResponseEntity.status(status)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(Map.of("mensaje", mensaje));
     }
 }

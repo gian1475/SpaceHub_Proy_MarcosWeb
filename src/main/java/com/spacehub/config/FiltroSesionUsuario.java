@@ -22,6 +22,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * si sigue vigente, registra su rol actual en el SecurityContext.
  */
 public class FiltroSesionUsuario extends OncePerRequestFilter {
+
     private final UsuarioRepository usuarios;
 
     public FiltroSesionUsuario(UsuarioRepository usuarios) {
@@ -31,13 +32,20 @@ public class FiltroSesionUsuario extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String ruta = request.getServletPath();
-        return ruta.startsWith("/css/") || ruta.startsWith("/js/") || ruta.startsWith("/images/")
-                || ruta.equals("/favicon.ico");
+        return (
+            ruta.startsWith("/css/") ||
+            ruta.startsWith("/js/") ||
+            ruta.startsWith("/images/") ||
+            ruta.equals("/favicon.ico")
+        );
     }
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
-            throws IOException, ServletException {
+    protected void doFilterInternal(
+        HttpServletRequest request,
+        HttpServletResponse response,
+        FilterChain chain
+    ) throws IOException, ServletException {
         cargarTokenCsrf(request);
         HttpSession session = request.getSession(false);
         if (session != null && session.getAttribute("usuarioId") instanceof Long id) {
@@ -59,9 +67,12 @@ public class FiltroSesionUsuario extends OncePerRequestFilter {
     }
 
     private static boolean sesionVigente(Usuario usuario, HttpSession session) {
-        return usuario != null && usuario.isActivo()
-                && session.getAttribute("versionSesion") instanceof Long version
-                && version == usuario.getVersionToken();
+        return (
+            usuario != null &&
+            usuario.isActivo() &&
+            session.getAttribute("versionSesion") instanceof Long version &&
+            version == usuario.getVersionToken()
+        );
     }
 
     private static void autenticar(Usuario usuario, HttpSession session) {
@@ -69,13 +80,23 @@ public class FiltroSesionUsuario extends OncePerRequestFilter {
         session.setAttribute("usuarioNombre", usuario.getNombres());
         session.setAttribute("usuarioRol", rol);
         SecurityContext context = SecurityContextHolder.createEmptyContext();
-        context.setAuthentication(new UsernamePasswordAuthenticationToken(usuario.getId(), null,
-                List.of(new SimpleGrantedAuthority("ROLE_" + rol))));
+        context.setAuthentication(
+            new UsernamePasswordAuthenticationToken(
+                usuario.getId(),
+                null,
+                List.of(new SimpleGrantedAuthority("ROLE_" + rol))
+            )
+        );
         SecurityContextHolder.setContext(context);
     }
 
     private static void cerrarSesion(HttpSession session) {
-        for (String atributo : List.of("usuarioId", "usuarioNombre", "usuarioRol", "versionSesion")) {
+        for (String atributo : List.of(
+            "usuarioId",
+            "usuarioNombre",
+            "usuarioRol",
+            "versionSesion"
+        )) {
             session.removeAttribute(atributo);
         }
         SecurityContextHolder.clearContext();

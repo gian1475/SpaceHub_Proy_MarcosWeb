@@ -1,12 +1,14 @@
 package com.spacehub;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import com.spacehub.model.HorarioReserva;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
 
 class HorarioReservaTests {
+
     @Test
     void horarioRespetaPrecisionDuracionYOrden() {
         var inicio = LocalTime.of(10, 0);

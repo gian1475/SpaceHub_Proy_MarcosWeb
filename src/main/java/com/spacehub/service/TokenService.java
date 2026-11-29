@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 /** Emite tokens JWT firmados con HS256 y una vigencia de una hora. */
 @Service
 public class TokenService {
+
     private static final long VIGENCIA_SEGUNDOS = 3600;
     private final JwtEncoder encoder;
 
@@ -27,16 +28,17 @@ public class TokenService {
     public Token emitir(Usuario usuario) {
         Instant ahora = Instant.now();
         JwtClaimsSet claims = JwtClaimsSet.builder()
-                .issuer(SeguridadApi.EMISOR)
-                .subject(usuario.getId().toString())
-                .issuedAt(ahora)
-                .expiresAt(ahora.plusSeconds(VIGENCIA_SEGUNDOS))
-                .id(UUID.randomUUID().toString())
-                .claim("rol", usuario.getRol().getNombre())
-                .claim("version", usuario.getVersionToken())
-                .build();
-        String jwt = encoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims))
-                .getTokenValue();
+            .issuer(SeguridadApi.EMISOR)
+            .subject(usuario.getId().toString())
+            .issuedAt(ahora)
+            .expiresAt(ahora.plusSeconds(VIGENCIA_SEGUNDOS))
+            .id(UUID.randomUUID().toString())
+            .claim("rol", usuario.getRol().getNombre())
+            .claim("version", usuario.getVersionToken())
+            .build();
+        String jwt = encoder
+            .encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims))
+            .getTokenValue();
         return new Token(jwt, "Bearer", VIGENCIA_SEGUNDOS);
     }
 }

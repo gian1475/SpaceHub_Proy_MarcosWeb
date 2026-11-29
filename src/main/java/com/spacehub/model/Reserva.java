@@ -1,40 +1,58 @@
 package com.spacehub.model;
 
 import jakarta.persistence.*;
-
 import java.time.LocalDate;
 import java.time.LocalTime;
 
 @Entity
 @Table(name = "reservas")
 public class Reserva {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "servicio_id", nullable = false)
     private Servicio servicio;
+
     @Column(nullable = false)
     private LocalDate fecha;
+
     @Column(name = "hora_inicio", nullable = false)
     private LocalTime horaInicio;
+
     @Column(name = "hora_fin", nullable = false)
     private LocalTime horaFin;
+
     @Column(nullable = false, precision = 10, scale = 2)
     private java.math.BigDecimal total;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "usuario_id", nullable = false)
     private Usuario usuario;
-    public Usuario getUsuario() { return usuario; }
-    public void setUsuario(Usuario usuario) { this.usuario = usuario; }
+
+    public Usuario getUsuario() {
+        return usuario;
+    }
+
+    public void setUsuario(Usuario usuario) {
+        this.usuario = usuario;
+    }
+
     @Column(nullable = false, length = 20)
     private String estado; // Solo Pendiente y Aprobada bloquean el horario del espacio.
 
-    public Reserva() {
-    }
+    public Reserva() {}
 
-    public Reserva(Servicio servicio, Usuario usuario, LocalDate fecha,
-            LocalTime horaInicio, LocalTime horaFin, java.math.BigDecimal total) {
+    public Reserva(
+        Servicio servicio,
+        Usuario usuario,
+        LocalDate fecha,
+        LocalTime horaInicio,
+        LocalTime horaFin,
+        java.math.BigDecimal total
+    ) {
         this.servicio = java.util.Objects.requireNonNull(servicio);
         this.usuario = java.util.Objects.requireNonNull(usuario);
         this.fecha = fecha;
@@ -96,7 +114,9 @@ public class Reserva {
         this.horaFin = horaFin;
     }
 
-    public void setTotal(java.math.BigDecimal total) { this.total = total; }
+    public void setTotal(java.math.BigDecimal total) {
+        this.total = total;
+    }
 
     public java.math.BigDecimal getTotal() {
         return total == null ? java.math.BigDecimal.ZERO : total;

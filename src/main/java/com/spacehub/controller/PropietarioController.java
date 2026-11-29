@@ -27,11 +27,16 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @PreAuthorize("hasRole('PROPIETARIO')")
 @RequestMapping("/propietario")
 public class PropietarioController {
+
     private final ServicioService espacios;
     private final UsuarioRepository usuarios;
     private final ReservaService reservas;
 
-    public PropietarioController(ServicioService espacios, UsuarioRepository usuarios, ReservaService reservas) {
+    public PropietarioController(
+        ServicioService espacios,
+        UsuarioRepository usuarios,
+        ReservaService reservas
+    ) {
         this.espacios = espacios;
         this.usuarios = usuarios;
         this.reservas = reservas;
@@ -51,7 +56,11 @@ public class PropietarioController {
     }
 
     @GetMapping
-    public String listar(@RequestParam(defaultValue = "0") int pagina, Model model, HttpSession session) {
+    public String listar(
+        @RequestParam(defaultValue = "0") int pagina,
+        Model model,
+        HttpSession session
+    ) {
         var resultado = espacios.listarPropios(usuarioId(session), pagina);
         model.addAttribute("pagina", resultado);
         model.addAttribute("servicios", resultado.getContent());
@@ -72,8 +81,13 @@ public class PropietarioController {
     }
 
     @PostMapping("/espacios/guardar")
-    public String guardar(@Valid @ModelAttribute ServicioForm servicioForm, BindingResult errores,
-            HttpSession session, Model model, RedirectAttributes flash) {
+    public String guardar(
+        @Valid @ModelAttribute ServicioForm servicioForm,
+        BindingResult errores,
+        HttpSession session,
+        Model model,
+        RedirectAttributes flash
+    ) {
         if (servicioForm.getId() != null) {
             espacios.exigirPropietario(servicioForm.getId(), usuarioId(session));
         }
@@ -81,12 +95,18 @@ public class PropietarioController {
             return formulario(model);
         }
         try {
-            espacios.guardarPropio(servicioForm, usuarios.findOneById(usuarioId(session)).orElseThrow());
+            espacios.guardarPropio(
+                servicioForm,
+                usuarios.findOneById(usuarioId(session)).orElseThrow()
+            );
         } catch (ConcurrencyFailureException ex) {
             errores.reject("concurrencia", MensajesWeb.EDICION_DESACTUALIZADA);
             return formulario(model);
         } catch (IllegalArgumentException | DataIntegrityViolationException ex) {
-            errores.reject("datos", "No se pudo guardar. Revisa la categoría, imágenes y comodidades.");
+            errores.reject(
+                "datos",
+                "No se pudo guardar. Revisa la categoría, imágenes y comodidades."
+            );
             return formulario(model);
         }
         flash.addFlashAttribute("mensaje", "Tu espacio se guardó correctamente.");
@@ -99,13 +119,20 @@ public class PropietarioController {
             espacios.eliminarPropio(id, usuarioId(session));
             flash.addFlashAttribute("mensaje", "Espacio eliminado.");
         } catch (IllegalArgumentException | DataIntegrityViolationException ex) {
-            flash.addFlashAttribute("error", "No se puede eliminar un espacio con reservas asociadas.");
+            flash.addFlashAttribute(
+                "error",
+                "No se puede eliminar un espacio con reservas asociadas."
+            );
         }
         return "redirect:/propietario";
     }
 
     @GetMapping("/reservas")
-    public String reservas(@RequestParam(defaultValue = "0") int pagina, HttpSession session, Model model) {
+    public String reservas(
+        @RequestParam(defaultValue = "0") int pagina,
+        HttpSession session,
+        Model model
+    ) {
         var resultado = reservas.listarDePropietario(usuarioId(session), pagina);
         model.addAttribute("pagina", resultado);
         model.addAttribute("reservas", resultado.getContent());
@@ -113,14 +140,20 @@ public class PropietarioController {
     }
 
     @PostMapping("/reservas/{id}/estado")
-    public String estado(@PathVariable Long id, @RequestParam String estado, HttpSession session,
-            RedirectAttributes flash) {
+    public String estado(
+        @PathVariable Long id,
+        @RequestParam String estado,
+        HttpSession session,
+        RedirectAttributes flash
+    ) {
         try {
             reservas.cambiarEstadoPropio(id, estado, usuarioId(session));
             flash.addFlashAttribute("mensaje", "Solicitud actualizada.");
         } catch (IllegalArgumentException | ConcurrencyFailureException ex) {
-            flash.addFlashAttribute("error",
-                    "No se pudo cambiar el estado. Comprueba el horario y la disponibilidad del espacio.");
+            flash.addFlashAttribute(
+                "error",
+                "No se pudo cambiar el estado. Comprueba el horario y la disponibilidad del espacio."
+            );
         }
         return "redirect:/propietario/reservas";
     }

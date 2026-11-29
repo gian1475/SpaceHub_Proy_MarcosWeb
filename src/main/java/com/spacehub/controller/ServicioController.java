@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
 public class ServicioController {
+
     private final ServicioService servicioService;
     private final ConsultaEspaciosService consultas;
 
@@ -22,11 +23,14 @@ public class ServicioController {
 
     /** Catálogo con filtro en cascada Categoría → Espacio. */
     @GetMapping("/servicios")
-    public String servicios(@RequestParam(required = false) String categoria,
-            @RequestParam(required = false) Long categoriaId,
-            @RequestParam(required = false) Long espacioId,
-            @RequestParam(defaultValue = "") String q,
-            @RequestParam(defaultValue = "0") int pagina, Model model) {
+    public String servicios(
+        @RequestParam(required = false) String categoria,
+        @RequestParam(required = false) Long categoriaId,
+        @RequestParam(required = false) Long espacioId,
+        @RequestParam(defaultValue = "") String q,
+        @RequestParam(defaultValue = "0") int pagina,
+        Model model
+    ) {
         if (categoriaId == null) {
             categoriaId = consultas.categoriaPorNombre(categoria);
         }

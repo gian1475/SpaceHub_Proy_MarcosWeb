@@ -1,18 +1,20 @@
 package com.spacehub;
 
-import com.spacehub.form.SolicitudReservaForm;
-import com.spacehub.model.MensajeContacto;
-import com.spacehub.model.Servicio;
-import com.spacehub.service.ServicioService;
-import com.spacehub.repository.CategoriaRepository;
-import com.spacehub.repository.ReservaRepository;
-import com.spacehub.repository.ServicioRepository;
-import org.junit.jupiter.api.Test;
-import org.springframework.dao.OptimisticLockingFailureException;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import com.spacehub.form.SolicitudReservaForm;
+import com.spacehub.model.MensajeContacto;
+import com.spacehub.model.Servicio;
+import com.spacehub.repository.CategoriaRepository;
+import com.spacehub.repository.ReservaRepository;
+import com.spacehub.repository.ServicioRepository;
+import com.spacehub.service.ServicioService;
+import org.junit.jupiter.api.Test;
+import org.springframework.dao.OptimisticLockingFailureException;
+
 class MejorasArquitecturaTests {
+
     @Test
     void recursosEstaticosNoConsultanUsuarioPeroLasPaginasSi() throws Exception {
         var usuarios = mock(com.spacehub.repository.UsuarioRepository.class);
@@ -22,7 +24,11 @@ class MejorasArquitecturaTests {
             request.setServletPath(ruta);
             request.getSession().setAttribute("usuarioId", 1L);
             request.getSession().setAttribute("versionSesion", 0L);
-            filtro.doFilter(request, new org.springframework.mock.web.MockHttpServletResponse(), mock(jakarta.servlet.FilterChain.class));
+            filtro.doFilter(
+                request,
+                new org.springframework.mock.web.MockHttpServletResponse(),
+                mock(jakarta.servlet.FilterChain.class)
+            );
         }
         verify(usuarios, times(1)).findOneById(1L);
     }
@@ -30,7 +36,8 @@ class MejorasArquitecturaTests {
     @Test
     void solicitudNoExponeCamposAdministrativos() {
         var propiedades = java.util.Arrays.stream(SolicitudReservaForm.class.getMethods())
-                .map(java.lang.reflect.Method::getName).toList();
+            .map(java.lang.reflect.Method::getName)
+            .toList();
         assertFalse(propiedades.contains("setEstado"));
         assertFalse(propiedades.contains("setId"));
     }

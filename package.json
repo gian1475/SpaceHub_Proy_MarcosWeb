@@ -1,0 +1,15 @@
+{
+  "name": "spacehub-format",
+  "private": true,
+  "scripts": {
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "node --test src/test/js/*.test.cjs cliente-api/*.test.cjs"
+  },
+  "devDependencies": {
+    "@prettier/plugin-xml": "3.4.2",
+    "prettier": "3.10.1",
+    "prettier-plugin-java": "2.12.0",
+    "prettier-plugin-sql": "0.20.0"
+  }
+}

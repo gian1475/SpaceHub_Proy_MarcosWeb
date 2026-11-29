@@ -25,6 +25,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @PreAuthorize("hasRole('ADMIN')")
 @RequestMapping("/admin/reservas")
 public class AdminReservaController {
+
     private static final String LISTADO = "redirect:/admin/reservas";
 
     private final ReservaService reservas;
@@ -41,9 +42,12 @@ public class AdminReservaController {
     }
 
     @GetMapping
-    public String listar(@RequestParam(required = false) Long categoriaId,
-            @RequestParam(required = false) Long espacioId,
-            @RequestParam(defaultValue = "0") int pagina, Model model) {
+    public String listar(
+        @RequestParam(required = false) Long categoriaId,
+        @RequestParam(required = false) Long espacioId,
+        @RequestParam(defaultValue = "0") int pagina,
+        Model model
+    ) {
         var filtros = consultas.preparar(categoriaId, espacioId);
         model.addAttribute("categorias", filtros.categorias());
         model.addAttribute("espaciosFiltro", filtros.espaciosFiltro());
@@ -63,8 +67,12 @@ public class AdminReservaController {
     }
 
     @PostMapping("/guardar")
-    public String guardar(@Valid @ModelAttribute ReservaForm reservaForm, BindingResult errores,
-            Model model, RedirectAttributes flash) {
+    public String guardar(
+        @Valid @ModelAttribute ReservaForm reservaForm,
+        BindingResult errores,
+        Model model,
+        RedirectAttributes flash
+    ) {
         if (reservaForm.getId() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
@@ -85,7 +93,11 @@ public class AdminReservaController {
     }
 
     @PostMapping("/estado/{id}")
-    public String estado(@PathVariable Long id, @RequestParam String estado, RedirectAttributes flash) {
+    public String estado(
+        @PathVariable Long id,
+        @RequestParam String estado,
+        RedirectAttributes flash
+    ) {
         try {
             reservas.cambiarEstado(id, estado);
             flash.addFlashAttribute("mensaje", "Estado actualizado correctamente.");

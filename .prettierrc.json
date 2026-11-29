@@ -1,0 +1,11 @@
+{
+  "plugins": ["prettier-plugin-java", "@prettier/plugin-xml", "prettier-plugin-sql"],
+  "printWidth": 100,
+  "tabWidth": 2,
+  "endOfLine": "lf",
+  "overrides": [
+    { "files": "*.java", "options": { "tabWidth": 4 } },
+    { "files": "*.xml", "options": { "xmlWhitespaceSensitivity": "ignore" } },
+    { "files": "*.sql", "options": { "language": "mysql" } }
+  ]
+}

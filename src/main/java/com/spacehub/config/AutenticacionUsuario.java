@@ -15,6 +15,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
  * así que ambos canales tratan igual las credenciales, los roles y las cuentas desactivadas.
  */
 public class AutenticacionUsuario implements AuthenticationProvider {
+
     /** BCrypt solo considera los primeros 72 bytes de la contraseña. */
     private static final int MAX_BYTES_PASSWORD = 72;
     private static final int MAX_CORREO = 100;
@@ -32,15 +33,23 @@ public class AutenticacionUsuario implements AuthenticationProvider {
         if (!formatoValido(correo, password)) {
             throw new BadCredentialsException("Credenciales incorrectas");
         }
-        Usuario usuario = usuarios.validarLogin(correo, password)
-                .orElseThrow(() -> new BadCredentialsException("Credenciales incorrectas"));
-        return new UsernamePasswordAuthenticationToken(usuario, null,
-                List.of(new SimpleGrantedAuthority("ROLE_" + usuario.getRol().getNombre())));
+        Usuario usuario = usuarios
+            .validarLogin(correo, password)
+            .orElseThrow(() -> new BadCredentialsException("Credenciales incorrectas"));
+        return new UsernamePasswordAuthenticationToken(
+            usuario,
+            null,
+            List.of(new SimpleGrantedAuthority("ROLE_" + usuario.getRol().getNombre()))
+        );
     }
 
     private static boolean formatoValido(String correo, String password) {
-        return !correo.isBlank() && correo.length() <= MAX_CORREO && !password.isEmpty()
-                && password.getBytes(StandardCharsets.UTF_8).length <= MAX_BYTES_PASSWORD;
+        return (
+            !correo.isBlank() &&
+            correo.length() <= MAX_CORREO &&
+            !password.isEmpty() &&
+            password.getBytes(StandardCharsets.UTF_8).length <= MAX_BYTES_PASSWORD
+        );
     }
 
     @Override

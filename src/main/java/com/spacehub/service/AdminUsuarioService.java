@@ -38,14 +38,22 @@ public class AdminUsuarioService {
         // Serializa los cambios para no dejar el sistema sin administradores por cambios simultáneos.
         roles.bloquearPorNombre("ADMIN").orElseThrow();
         exigirAdministradorActivo(administradorId);
-        Usuario usuario = usuarios.findOneById(id).orElseThrow(() -> new ErrorAplicacion(ErrorAplicacion.Tipo.NO_ENCONTRADO));
+        Usuario usuario = usuarios
+            .findOneById(id)
+            .orElseThrow(() -> new ErrorAplicacion(ErrorAplicacion.Tipo.NO_ENCONTRADO));
         if (id.equals(administradorId) && (!activo || !"ADMIN".equals(rol))) {
-            throw new IllegalArgumentException("No puedes desactivar tu propia cuenta ni quitarte el rol administrador.");
+            throw new IllegalArgumentException(
+                "No puedes desactivar tu propia cuenta ni quitarte el rol administrador."
+            );
         }
         if (usuario.isActivo() == activo && usuario.getRol().getNombre().equals(rol)) {
             return;
         }
-        usuario.setRol(roles.findByNombre(rol).orElseThrow(() -> new IllegalArgumentException("El rol no está registrado.")));
+        usuario.setRol(
+            roles
+                .findByNombre(rol)
+                .orElseThrow(() -> new IllegalArgumentException("El rol no está registrado."))
+        );
         usuario.setActivo(activo);
         usuario.revocarTokens();
         usuarios.saveAndFlush(usuario);
